@@ -1,0 +1,3237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Manhattan Beach Pier Holiday Fireworks 2026 — 3D Cinema Suite v1.0</title>
+<style>
+  :root {
+    --bg: #04060b;
+    --panel: rgba(9, 13, 24, 0.78);
+    --panel-strong: rgba(8, 12, 22, 0.92);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --danger: #f43f5e;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #canvas-wrap { position: fixed; inset: 0; z-index: 1; background: #04060b; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+  /* HUD Layer */
+  #hud {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+  body.cinema-mode #hud { opacity: 0; pointer-events: none !important; }
+  #cinema-exit {
+    position: fixed; top: calc(10px + var(--safe-top)); right: 12px; z-index: 30;
+    display: none; pointer-events: auto;
+    background: rgba(9, 13, 24, 0.72); color: var(--text); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    backdrop-filter: blur(10px);
+  }
+  body.cinema-mode #cinema-exit { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Top Bar */
+  .topbar {
+    position: absolute; top: calc(8px + var(--safe-top)); left: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .tb-group {
+    display: flex; align-items: center; gap: 6px; pointer-events: auto;
+    min-width: 0; flex-wrap: nowrap;
+  }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.04em; backdrop-filter: blur(12px); white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--gold);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+  }
+  .brand-short { display: none; }
+  .pill-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 32px; padding: 0 10px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    backdrop-filter: blur(12px); white-space: nowrap; text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .pill-btn:hover { background: rgba(30, 41, 59, 0.9); border-color: rgba(148,163,184,0.45); }
+  .pill-btn:active { transform: scale(0.96); }
+  .pill-btn.gold { border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+  .pill-btn.yt { border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.7); color: #e0f2fe; }
+  .pill-btn.recording { background: rgba(244, 63, 94, 0.28); border-color: #f43f5e; color: #fecdd3; animation: recPulse 1.1s infinite; }
+  .icon-btn { width: 32px; padding: 0; }
+  @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,0.55); } 50% { box-shadow: 0 0 0 6px rgba(244,63,94,0); } }
+
+  /* Now Playing / Status Strip */
+  .status-strip {
+    position: absolute; top: calc(48px + var(--safe-top)); left: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .now-playing {
+    display: inline-flex; align-items: center; gap: 8px; max-width: min(460px, 78vw);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px; font-size: 11.5px; color: #e2e8f0;
+    backdrop-filter: blur(12px); pointer-events: auto; overflow: hidden;
+  }
+  .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; width: 14px; flex-shrink: 0; }
+  .eq-bars span { display: block; width: 2.5px; height: 3px; background: var(--accent); border-radius: 2px; transition: height 0.06s linear; }
+  .np-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rack-tag {
+    display: none; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    background: rgba(251, 191, 36, 0.2); border: 1px solid rgba(251, 191, 36, 0.65); color: #fde68a;
+    flex-shrink: 0;
+  }
+  .rack-tag.show { display: inline-block; }
+
+  #resume-auto-btn {
+    display: none; pointer-events: auto;
+    background: rgba(14, 116, 144, 0.82); border: 1px solid rgba(56, 189, 248, 0.65);
+    color: #f0f9ff; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  #resume-auto-btn.show { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Audio prompt toast */
+  #audio-toast {
+    position: absolute; top: calc(88px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+    pointer-events: auto; cursor: pointer;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #e0f2fe; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    display: inline-flex; align-items: center; gap: 7px; transition: opacity 0.25s;
+  }
+  #audio-toast.hidden { opacity: 0; pointer-events: none; }
+
+  /* Flash Toast */
+  #mini-toast {
+    position: fixed; bottom: calc(122px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    z-index: 40; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56,189,248,0.5);
+    color: #f8fafc; padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s; backdrop-filter: blur(10px);
+  }
+  #mini-toast.show { opacity: 1; }
+
+  /* Dropdown Menus & Drawers */
+  .dropdown {
+    position: absolute; top: calc(46px + var(--safe-top)); left: 10px;
+    background: var(--panel-strong); border: 1px solid var(--border);
+    border-radius: 14px; padding: 6px; min-width: 230px; display: none;
+    pointer-events: auto; backdrop-filter: blur(16px); box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    z-index: 25;
+  }
+  .dropdown.open { display: block; }
+  .dd-item {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    background: transparent; border: none; color: var(--text); padding: 8px 10px;
+    border-radius: 9px; font-size: 12.5px; cursor: pointer; text-align: left;
+  }
+  .dd-item:hover { background: rgba(56, 189, 248, 0.14); }
+  .dd-time { color: var(--gold); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+
+  /* Tune Drawer */
+  #tune-drawer {
+    position: absolute; top: calc(48px + var(--safe-top)); right: 10px;
+    width: min(320px, calc(100vw - 20px)); max-height: calc(100dvh - 175px);
+    overflow-y: auto; background: var(--panel-strong); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 14px; display: none; pointer-events: auto;
+    backdrop-filter: blur(18px); box-shadow: 0 18px 42px rgba(0,0,0,0.65); z-index: 26;
+  }
+  #tune-drawer.open { display: block; }
+  .drawer-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(148,163,184,0.16);
+  }
+  .drawer-hdr h3 { margin: 0; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: #cbd5e1; }
+  .sec-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 12px 0 6px; }
+  .ctrl-row { margin-bottom: 9px; }
+  .ctrl-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 3px; }
+  .ctrl-val { color: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 18px; margin: 0; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; margin: 7px 0; font-size: 12px; color: #e2e8f0; }
+  .seg-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+  .seg-btn {
+    background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 5px 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(56, 189, 248, 0.25); border-color: var(--accent); color: #f0f9ff; }
+  .file-box {
+    display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75); border: 1px dashed rgba(148,163,184,0.35);
+  }
+  .file-actions { display: flex; gap: 6px; }
+  .small-btn {
+    flex: 1; background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .small-btn:hover { border-color: var(--accent); }
+  .diag-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(148,163,184,0.14);
+    border-radius: 10px; padding: 8px; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .diag-k { color: var(--muted); }
+  .diag-v { color: #e2e8f0; text-align: right; }
+
+  /* Chapters Drawer */
+  #chapters-drawer {
+    position: absolute; bottom: calc(114px + var(--safe-bottom)); left: 10px;
+    width: min(360px, calc(100vw - 20px)); max-height: 46dvh; overflow-y: auto;
+    background: var(--panel-strong); border: 1px solid var(--border);
+    border-radius: 14px; padding: 8px; display: none; pointer-events: auto;
+    backdrop-filter: blur(16px); box-shadow: 0 16px 38px rgba(0,0,0,0.65); z-index: 25;
+  }
+  #chapters-drawer.open { display: block; }
+  .ch-row {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px;
+    border-radius: 8px; background: transparent; border: none; color: var(--text);
+    font-size: 12px; cursor: pointer; text-align: left;
+  }
+  .ch-row:hover { background: rgba(56, 189, 248, 0.14); }
+  .ch-row.active { background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(56,189,248,0.45); }
+  .ch-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .ch-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); font-size: 11px; width: 38px; flex-shrink: 0; }
+  .ch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Bottom Dock */
+  .bottom-dock {
+    position: absolute; left: 10px; right: 10px; bottom: calc(8px + var(--safe-bottom));
+    display: flex; flex-direction: column; gap: 7px; pointer-events: none;
+  }
+  .timeline-card {
+    pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 8px 10px; backdrop-filter: blur(14px);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .play-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(251, 191, 36, 0.65);
+    background: rgba(251, 191, 36, 0.16); color: #fef08a; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .time-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    white-space: nowrap; color: #f8fafc; flex-shrink: 0;
+  }
+  .time-readout span { color: var(--muted); }
+  .scrub-wrap {
+    position: relative; flex: 1; height: 22px; display: flex; align-items: center; cursor: pointer;
+    touch-action: none;
+  }
+  .scrub-track {
+    position: relative; width: 100%; height: 9px; border-radius: 999px;
+    overflow: hidden; background: rgba(30, 41, 59, 0.85); display: flex;
+    border: 1px solid rgba(148,163,184,0.22);
+  }
+  .scrub-seg { height: 100%; opacity: 0.65; }
+  .scrub-head {
+    position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.8); pointer-events: none;
+  }
+
+  /* Camera Strip */
+  .cam-strip {
+    pointer-events: auto; display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+  }
+  .cam-strip::-webkit-scrollbar { display: none; }
+  .cam-pill {
+    flex-shrink: 0; background: var(--panel); border: 1px solid var(--border);
+    color: #cbd5e1; border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(12px); white-space: nowrap;
+  }
+  .cam-pill.active { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.8); color: #f0f9ff; }
+
+  /* 3D Telemetry Overlay Pins */
+  #telemetry-layer {
+    position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; display: none;
+  }
+  #telemetry-layer.show { display: block; }
+  .tele-pin {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(9, 13, 24, 0.82); border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #e0f2fe; border-radius: 8px; padding: 3px 7px; font-size: 10.5px; font-weight: 700;
+    white-space: nowrap; backdrop-filter: blur(6px);
+  }
+  .tele-pin.rack { border-color: rgba(251, 191, 36, 0.8); color: #fde68a; }
+  .tele-pin small { display: block; font-size: 9px; font-weight: 500; color: #94a3b8; }
+
+  /* Mobile Free-Fly Touch Controls */
+  #touch-fly {
+    position: fixed; left: 14px; right: 14px; bottom: calc(126px + var(--safe-bottom));
+    z-index: 15; display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
+  }
+  #touch-fly.show { display: flex; }
+  .joy-base {
+    width: 96px; height: 96px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    background: rgba(15, 23, 42, 0.52); border: 1px solid rgba(148,163,184,0.35);
+    position: relative; backdrop-filter: blur(8px);
+  }
+  .joy-knob {
+    width: 38px; height: 38px; border-radius: 50%; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%); background: rgba(56, 189, 248, 0.65); border: 2px solid #e0f2fe;
+  }
+  .alt-col { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  .alt-btn {
+    width: 46px; height: 42px; border-radius: 12px; background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148,163,184,0.38); color: #f8fafc; font-size: 15px; font-weight: 700;
+    touch-action: none; cursor: pointer; backdrop-filter: blur(8px);
+  }
+
+  /* Error Fallback */
+  #err-overlay {
+    position: fixed; inset: 0; z-index: 100; display: none; place-items: center; padding: 24px;
+    background: #05070d; color: #f8fafc; text-align: center;
+  }
+  #err-overlay.show { display: grid; }
+  #err-box { max-width: 480px; background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 20px; }
+
+  @media (max-width: 560px) {
+    .brand-full { display: none; }
+    .brand-short { display: inline; }
+    .pill-btn { padding: 0 8px; font-size: 11px; height: 30px; }
+    .icon-btn { width: 30px; }
+    .hide-xs { display: none; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="telemetry-layer"></div>
+<button id="cinema-exit" title="Exit Cinema Mode (H)">✕ Exit Cinema</button>
+
+<div id="hud">
+  <div class="topbar">
+    <div class="tb-group">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span class="brand-full">MB PIER 2026</span>
+        <span class="brand-short">MB '26</span>
+      </div>
+      <button id="racks-btn" class="pill-btn gold" title="Jump to Rack 46 & Rack 48">★ Racks</button>
+      <a id="yt-link" class="pill-btn yt" href="https://youtu.be/OyOo3E-z1fY?t=10" target="_blank" rel="noopener" title="Open matching second in real 4K60 YouTube video">YT 4K60 ↗</a>
+    </div>
+    <div class="tb-group">
+      <button id="rec-btn" class="pill-btn" title="Record 60fps Video Clip (V)">● <span class="hide-xs">Rec</span></button>
+      <button id="snap-btn" class="pill-btn icon-btn" title="Save Clean PNG Snapshot (P)">📷</button>
+      <button id="share-btn" class="pill-btn icon-btn" title="Copy Shareable Timestamp Link">🔗</button>
+      <button id="audio-btn" class="pill-btn icon-btn" title="Toggle Audio (M)">🔇</button>
+      <button id="cine-btn" class="pill-btn icon-btn" title="Cinema Mode (H)">H</button>
+      <button id="tune-btn" class="pill-btn icon-btn" title="Tune Visuals, Audio & Diagnostics">⚙</button>
+    </div>
+  </div>
+
+  <div class="status-strip">
+    <div class="now-playing" id="now-playing">
+      <div class="eq-bars" id="eq-bars"><span></span><span></span><span></span><span></span></div>
+      <span class="np-text" id="np-text">♪ Pier 10-Sec Countdown • Ch 1/18</span>
+      <span class="rack-tag" id="rack-tag">★ RACK 46</span>
+    </div>
+    <button id="resume-auto-btn">▶ Resume Fly-Through</button>
+  </div>
+
+  <div id="audio-toast">🔊 Tap for 3D Spatial Soundtrack + Fireworks Audio</div>
+
+  <div id="racks-dd" class="dropdown">
+    <button class="dd-item" data-seek="498"><span>★ Rack 46 — Mid-Show Aerials</span><span class="dd-time">08:18</span></button>
+    <button class="dd-item" data-seek="796"><span>★ Rack 48 — Red Mines & Whistles</span><span class="dd-time">13:16</span></button>
+    <button class="dd-item" data-seek="12"><span>Show Opener Launch</span><span class="dd-time">00:12</span></button>
+    <button class="dd-item" data-seek="951"><span>Grand Finale Barrage</span><span class="dd-time">15:51</span></button>
+  </div>
+
+  <div id="chapters-drawer"></div>
+
+  <div id="tune-drawer">
+    <div class="drawer-hdr">
+      <h3>Director & Optics Tune</h3>
+      <button id="tune-close" class="pill-btn icon-btn" style="height:26px;width:26px;">✕</button>
+    </div>
+
+    <div class="sec-title">Water, Pier & Atmosphere</div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Water Reflection</span><span class="ctrl-val" id="v-wref">36%</span></div>
+      <input type="range" id="sl-wref" min="0" max="100" value="36" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Water Chop & Swell</span><span class="ctrl-val" id="v-wchop">55%</span></div>
+      <input type="range" id="sl-wchop" min="10" max="100" value="55" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Pier & Roundhouse Glow</span><span class="ctrl-val" id="v-pglow">18%</span></div>
+      <input type="range" id="sl-pglow" min="0" max="100" value="18" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Wind Speed (Ekman Shear)</span><span class="ctrl-val" id="v-wspd">5 mph</span></div>
+      <input type="range" id="sl-wspd" min="0" max="18" step="0.5" value="5" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Wind Blowing Toward</span><span class="ctrl-val" id="v-wdir">180° S</span></div>
+      <input type="range" id="sl-wdir" min="0" max="355" step="5" value="180" />
+    </div>
+
+    <div class="sec-title">Audio & Custom Track Sync (BYOA)</div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Soundtrack / BYOA Vol</span><span class="ctrl-val" id="v-mvol">58%</span></div>
+      <input type="range" id="sl-mvol" min="0" max="100" value="58" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Pyro SFX & Surf Vol</span><span class="ctrl-val" id="v-svol">78%</span></div>
+      <input type="range" id="sl-svol" min="0" max="100" value="78" />
+    </div>
+    <div class="file-box">
+      <div style="font-size:11px;color:#cbd5e1;" id="byoa-status">Active: Built-In 9-Track Holiday PA</div>
+      <div class="file-actions">
+        <button class="small-btn" id="byoa-pick">📂 Load Local Audio</button>
+        <button class="small-btn" id="byoa-clear" style="display:none;">↺ Built-In PA</button>
+      </div>
+      <input type="file" id="byoa-input" accept="audio/*" style="display:none;" />
+      <div class="ctrl-row" style="margin:2px 0 0;">
+        <div class="ctrl-lbl"><span>Audio Sync Offset</span><span class="ctrl-val" id="v-aoff">0.0s</span></div>
+        <input type="range" id="sl-aoff" min="-15" max="15" step="0.1" value="0" />
+      </div>
+    </div>
+
+    <div class="sec-title">Overlays & Quality</div>
+    <div class="toggle-row">
+      <span>3D Pier & Safety Telemetry (T)</span>
+      <input type="checkbox" id="chk-tele" />
+    </div>
+    <div class="toggle-row">
+      <span>Show Touch Free-Fly Pad</span>
+      <input type="checkbox" id="chk-touch" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-lbl"><span>Render Quality</span><span class="ctrl-val" id="v-qual">Auto</span></div>
+      <div class="seg-group" id="qual-group">
+        <button class="seg-btn active" data-q="auto">Auto</button>
+        <button class="seg-btn" data-q="ultra">Ultra</button>
+        <button class="seg-btn" data-q="high">High</button>
+        <button class="seg-btn" data-q="balanced">Bal</button>
+      </div>
+    </div>
+
+    <div class="sec-title">Live Diagnostics</div>
+    <div class="diag-grid">
+      <span class="diag-k">FPS / DPR</span><span class="diag-v" id="d-fps">--</span>
+      <span class="diag-k">HDR Pipeline</span><span class="diag-v" id="d-hdr">--</span>
+      <span class="diag-k">Stars / Ribbons</span><span class="diag-v" id="d-parts">0 / 0</span>
+      <span class="diag-k">Smoke / Comets</span><span class="diag-v" id="d-smoke">0 / 0</span>
+      <span class="diag-k">Esri Z17+Z15</span><span class="diag-v" id="d-esri">Loading...</span>
+      <span class="diag-k">Iris Exposure</span><span class="diag-v" id="d-iris">1.00</span>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="timeline-card">
+      <button id="play-btn" class="play-btn" title="Play / Pause (Space)">⏸</button>
+      <div class="time-readout" id="time-readout">00:10 <span>/ 16:45</span></div>
+      <div class="scrub-wrap" id="scrub-wrap">
+        <div class="scrub-track" id="scrub-track"></div>
+        <div class="scrub-head" id="scrub-head" style="left:1%;"></div>
+      </div>
+      <button id="ch-btn" class="pill-btn" style="height:28px;padding:0 9px;" title="18 Chapters (C)">☰ Ch</button>
+      <button id="spd-btn" class="pill-btn" style="height:28px;padding:0 9px;min-width:40px;" title="Playback Speed">1x</button>
+    </div>
+    <div class="cam-strip" id="cam-strip"></div>
+  </div>
+</div>
+
+<div id="touch-fly">
+  <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
+  <div class="alt-col">
+    <button class="alt-btn" id="alt-up">▲</button>
+    <button class="alt-btn" id="alt-dn">▼</button>
+  </div>
+</div>
+
+<div id="mini-toast"></div>
+<div id="err-overlay">
+  <div id="err-box">
+    <h3 style="margin-top:0;color:#fda4af;">WebGL2 Initialization Notice</h3>
+    <p id="err-msg" style="font-size:13px;color:#cbd5e1;line-height:1.5;"></p>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+try {
+  // =========================================================================
+  // 1. CONSTANTS, SHOW SCHEDULE & SOUNDTRACK DATA
+  // =========================================================================
+  const SHOW_DUR = 1005;
+  const PIER_LEN = 928;
+  const PIER_DECK_Y = 26;
+  const PIER_LAT = 33.88472;
+  const PIER_LON = -118.41092;
+  const PIER_BEARING_RAD = (246.2 * Math.PI) / 180; // WSW into Pacific
+  // Local coordinate frame:
+  // Pier runs along -X from shoreline (x = 0) out to Roundhouse (x = -928 ft).
+  // +X = inland (Manhattan Beach Blvd / Strand / hill).
+  // -Z = North along coastline (14th St / LAX north). +Z = South (Hermosa / Palos Verdes).
+  // +Y = Altitude in feet.
+
+  const CHAPTERS = [
+    { id: 1, s: 0,   e: 12,   name: 'Pier & Roundhouse Tree',         col: '#2dd4bf', rack: '' },
+    { id: 2, s: 12,  e: 91,   name: 'Show Opener',                    col: '#38bdf8', rack: '' },
+    { id: 3, s: 91,  e: 145,  name: 'Pier Cake Sequence 1',           col: '#818cf8', rack: '' },
+    { id: 4, s: 145, e: 208,  name: 'Ring Shells & Crossettes',       col: '#c084fc', rack: '' },
+    { id: 5, s: 208, e: 263,  name: 'V-Fan Pier Cake & Aerials',      col: '#e879f9', rack: '' },
+    { id: 6, s: 263, e: 325,  name: 'Rapid Pier Cake Run',            col: '#f472b6', rack: '' },
+    { id: 7, s: 325, e: 401,  name: 'Spinning Deck Cake & Aerials',   col: '#fb7185', rack: '' },
+    { id: 8, s: 401, e: 498,  name: 'Golden Brocades & Fan Sweep',    col: '#fbbf24', rack: '' },
+    { id: 9, s: 498, e: 543,  name: 'Mid-Show Aerials (Rack 46)',     col: '#f59e0b', rack: '★ RACK 46' },
+    { id: 10, s: 543, e: 677, name: 'Whistling V-Fan Pier Cake',      col: '#34d399', rack: '' },
+    { id: 11, s: 677, e: 690, name: 'Large Paired Aerial Shells',     col: '#22d3ee', rack: '' },
+    { id: 12, s: 690, e: 728, name: 'Magenta Crackling Pier Cake',    col: '#ec4899', rack: '' },
+    { id: 13, s: 728, e: 763, name: 'Triple Ring Patterns',           col: '#a855f7', rack: '' },
+    { id: 14, s: 763, e: 796, name: 'Roaring Crackling & Whistling',  col: '#f97316', rack: '' },
+    { id: 15, s: 796, e: 908, name: 'Red Mines & Whistles (Rack 48)', col: '#ef4444', rack: '★ RACK 48' },
+    { id: 16, s: 908, e: 951, name: 'Pre-Finale Multi-Color Fan',     col: '#eab308', rack: '' },
+    { id: 17, s: 951, e: 985, name: 'Grand Finale',                   col: '#f43f5e', rack: '' },
+    { id: 18, s: 985, e: 1005,name: 'Final Crescendo & Crowd Cheer',  col: '#fde047', rack: '' }
+  ];
+
+  const TRACKS = [
+    { s: 0,   e: 12,   title: 'Pier 10-Sec Countdown Fanfare',         bpm: 120, notes: [60,64,67,72,76,72,67,72], bass: [48,48,55,48], wave: 'triangle' },
+    { s: 12,  e: 145,  title: 'Deck the Halls (Big Band Swing)',       bpm: 138, notes: [72,71,69,67,65,67,69,65,67,69,71,67,69,67,65,64], bass: [53,48,53,55], wave: 'sawtooth' },
+    { s: 145, e: 263,  title: 'Jingle Bells (Pier Rock \'n\' Roll)',   bpm: 148, notes: [64,64,64,0,64,64,64,0,64,67,60,62,64,0,65,65], bass: [48,48,53,55], wave: 'square' },
+    { s: 263, e: 401,  title: 'Sugar Plum Fairy (Sparkle Celesta)',    bpm: 116, notes: [79,83,79,78,75,79,78,76,74,72,71,69,67,71,74,76], bass: [52,55,59,52], wave: 'sine' },
+    { s: 401, e: 498,  title: 'Silent Night / O Holy Night (Ballad)',  bpm: 76,  notes: [67,69,67,64,67,69,67,64,74,74,71,72,72,67], bass: [48,55,53,48], wave: 'triangle' },
+    { s: 498, e: 677,  title: 'We Wish You a Merry Christmas (Pop)',   bpm: 136, notes: [62,67,67,69,67,66,64,64,64,69,69,71,69,67,66,62], bass: [55,52,57,50], wave: 'sawtooth' },
+    { s: 677, e: 796,  title: 'Joy to the World (Brass March)',        bpm: 126, notes: [72,71,69,67,65,64,62,60,67,69,69,71,71,72], bass: [48,53,55,48], wave: 'sawtooth' },
+    { s: 796, e: 908,  title: 'Carol of the Bells (Symphonic Rock)',   bpm: 162, notes: [70,69,70,67,70,69,70,67,72,70,69,67,65,67,69,70], bass: [43,41,39,38], wave: 'sawtooth' },
+    { s: 908, e: 1005, title: 'Hark! & Auld Lang Syne (Grand Finale)', bpm: 144, notes: [60,65,65,64,65,69,69,67,72,72,72,69,67,65,67,69], bass: [53,48,55,53], wave: 'sawtooth' }
+  ];
+
+  const CAMERAS = [
+    { name: '[1] Cine Fly-Through' },
+    { name: '[2] North Beach Hero' },
+    { name: '[3] Pier Deck Low' },
+    { name: '[4] Roundhouse Orbit' },
+    { name: '[5] Low Surf & Pilings' },
+    { name: '[6] Sky Canopy' },
+    { name: '[7] Satellite Aerial' },
+    { name: '[8] Free Fly' }
+  ];
+
+  // =========================================================================
+  // 2. STATE & URL DEEP LINK PARSING
+  // =========================================================================
+  const state = {
+    simTime: 10.0,
+    playing: true,
+    speed: 1,
+    camIdx: 0,
+    userOrbited: false,
+    quality: 'auto',
+    waterRef: 0.36,
+    waterChop: 0.55,
+    pierGlow: 0.18,
+    windSpeed: 5.0,
+    windDirDeg: 180,
+    musicVol: 0.58,
+    sfxVol: 0.78,
+    audioOffset: 0.0,
+    audioEnabled: false,
+    telemetry: false,
+    touchFlyForce: false,
+    byoaUrl: null,
+    byoaName: '',
+    irisExposure: 1.0,
+    esriLoaded: 0,
+    esriTotal: 34,
+    hdrMode: 'HalfFloat'
+  };
+
+  function parseHash() {
+    const h = window.location.hash.replace(/^#/, '');
+    if (!h) return;
+    const params = new URLSearchParams(h);
+    const t = parseFloat(params.get('t'));
+    const c = parseInt(params.get('cam'), 10);
+    if (!isNaN(t) && t >= 0 && t <= SHOW_DUR) state.simTime = t;
+    if (!isNaN(c) && c >= 0 && c < CAMERAS.length) state.camIdx = c;
+  }
+  parseHash();
+
+  // =========================================================================
+  // 3. RENDERER, HDR COMPOSER & ZERO-GLARE OPTICS
+  // =========================================================================
+  const wrap = document.getElementById('canvas-wrap');
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  wrap.appendChild(renderer.domElement);
+
+  const gl = renderer.getContext();
+  const supportsHalfFloat = !!(gl && (renderer.capabilities.isWebGL2 || gl.getExtension('OES_texture_half_float')));
+  state.hdrMode = supportsHalfFloat ? 'HalfFloat HDR' : 'LDR Safe';
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x03050a);
+  scene.fog = new THREE.FogExp2(0x050811, 0.000145);
+
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 2, 26000);
+  camera.position.set(165, 58, -620);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.maxDistance = 4200;
+  controls.minDistance = 24;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.target.set(-480, 175, 0);
+
+  controls.addEventListener('start', () => {
+    if (state.camIdx === 0 || state.camIdx === 3) {
+      state.userOrbited = true;
+      document.getElementById('resume-auto-btn').classList.add('show');
+    }
+  });
+
+  // RenderTarget + Post-processing
+  const rtParams = {
+    type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat
+  };
+  const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, rtParams);
+  const composer = new EffectComposer(renderer, renderTarget);
+  composer.addPass(new RenderPass(scene, camera));
+
+  // Strictly calibrated bloom: threshold 1.12 so ONLY HDR fireworks bloom; ocean/pier stay sub-bloom
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.42, // strength
+    0.34, // radius
+    1.12  // threshold
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+
+  // FinalFilmPass: micro-dither grain, subtle vignette, real-time iris auto-exposure damping
+  const FinalFilmShader = {
+    uniforms: {
+      tDiffuse: { value: null },
+      uTime: { value: 0 },
+      uAutoExp: { value: 1.0 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uTime;
+      uniform float uAutoExp;
+      varying vec2 vUv;
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        vec3 col = max(vec3(0.0), c.rgb) * clamp(uAutoExp, 0.72, 1.08);
+        vec2 uvC = vUv - 0.5;
+        float vig = 1.0 - dot(uvC, uvC) * 0.34;
+        col *= clamp(vig, 0.74, 1.0);
+        float grain = (hash12(vUv * 1400.0 + fract(uTime * 17.3)) - 0.5) * 0.011;
+        col = max(vec3(0.0), col + grain);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  };
+  const filmPass = new ShaderPass(FinalFilmShader);
+  composer.addPass(filmPass);
+
+  // =========================================================================
+  // 4. SHARED 16-LIGHT BURST UNIFORM ARRAY (LUMEN-STYLE GI)
+  // =========================================================================
+  const MAX_LIGHTS = 16;
+  const uBurstPosRad = Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, -9999, 0, 1));
+  const uBurstColInt = Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, 0, 0, 0));
+
+  // Ambient + Moon directional light (matte dark December night)
+  scene.add(new THREE.AmbientLight(0x162238, 0.16));
+  const moonLight = new THREE.DirectionalLight(0x8aa8d6, 0.14);
+  moonLight.position.set(-2200, 1200, 950);
+  scene.add(moonLight);
+
+  // 4 Dynamic bounce point lights for pier/sand (subdued, quadratic decay)
+  const dynLights = [];
+  for (let i = 0; i < 4; i++) {
+    const pl = new THREE.PointLight(0xffffff, 0, 1400, 2.0);
+    pl.position.set(-500, 300, 0);
+    scene.add(pl);
+    dynLights.push(pl);
+  }
+
+  // =========================================================================
+  // 5. 360° DECEMBER 13, 2026 COASTAL NIGHT SKY, MOON, STARS, LAX & BOATS
+  // =========================================================================
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uBurstPosRad: { value: uBurstPosRad },
+      uBurstColInt: { value: uBurstColInt }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec4 uBurstPosRad[16];
+      uniform vec4 uBurstColInt[16];
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 d = normalize(vWorldPos);
+        float h = clamp(d.y, 0.0, 1.0);
+        vec3 horizon = vec3(0.024, 0.036, 0.062);
+        vec3 zenith  = vec3(0.005, 0.009, 0.019);
+        vec3 col = mix(horizon, zenith, pow(h, 0.55));
+        // Subtle inland LA basin urban skyglow toward +X (East)
+        float eastGlow = max(0.0, d.x) * exp(-h * 5.2);
+        col += vec3(0.048, 0.034, 0.022) * eastGlow;
+        // Soft atmospheric Mie scattering from active firework bursts
+        vec3 scatter = vec3(0.0);
+        for (int i = 0; i < 16; i++) {
+          float inten = uBurstColInt[i].w;
+          if (inten > 0.01) {
+            vec3 bDir = normalize(uBurstPosRad[i].xyz + vec3(0.0, 20.0, 0.0));
+            float ca = max(0.0, dot(d, bDir));
+            scatter += uBurstColInt[i].rgb * inten * pow(ca, 10.0) * 0.055;
+          }
+        }
+        col += min(scatter, vec3(0.18));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(18000, 32, 20), skyMat));
+
+  // 1,400 Magnitude-weighted December night stars
+  (function buildStars() {
+    const count = 1400;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    let seed = 20261213;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < count; i++) {
+      const u = rand() * Math.PI * 2;
+      const v = Math.acos(0.08 + rand() * 0.92);
+      const r = 15500;
+      pos[i * 3]     = r * Math.sin(v) * Math.cos(u);
+      pos[i * 3 + 1] = r * Math.cos(v);
+      pos[i * 3 + 2] = r * Math.sin(v) * Math.sin(u);
+      const mag = Math.pow(rand(), 2.6);
+      const b = 0.22 + mag * 0.55;
+      const tint = rand();
+      col[i * 3]     = b * (tint < 0.25 ? 1.0 : 0.86);
+      col[i * 3 + 1] = b * 0.92;
+      col[i * 3 + 2] = b * (tint > 0.65 ? 1.0 : 0.82);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.PointsMaterial({ size: 22, vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false, fog: false });
+    scene.add(new THREE.Points(g, m));
+  })();
+
+  // 17% Waxing Crescent Moon (Dec 13, 2026 ~7:00 PM PST, WSW Az 238°, El 18°)
+  (function buildMoon() {
+    const azRel = (238 - 246.2) * Math.PI / 180;
+    const el = 18 * Math.PI / 180;
+    const dist = 14000;
+    const mx = -Math.cos(el) * Math.cos(azRel) * dist;
+    const my = Math.sin(el) * dist;
+    const mz = -Math.cos(el) * Math.sin(azRel) * dist;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 60);
+    g.addColorStop(0, 'rgba(180,200,235,0.18)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    // Earthshine disk
+    ctx.beginPath(); ctx.arc(64, 64, 24, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(130,150,185,0.16)'; ctx.fill();
+    // 17% Crescent lit limb
+    ctx.save();
+    ctx.beginPath(); ctx.arc(64, 64, 24, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.arc(64, 64, 24, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(235,240,248,0.88)'; ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(54, 61, 23, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    const tex = new THREE.CanvasTexture(c);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+    sp.position.set(mx, my, mz);
+    sp.scale.set(620, 620, 1);
+    scene.add(sp);
+  })();
+
+  // Palos Verdes Peninsula night silhouette (South-Southwest)
+  (function buildPalosVerdes() {
+    const pvGeo = new THREE.PlaneGeometry(6800, 620, 48, 4);
+    const pos = pvGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      if (y > 0) {
+        const t = (x + 3400) / 6800;
+        const ridge = Math.sin(t * Math.PI) * (310 + 95 * Math.sin(t * 7.2) + 40 * Math.cos(t * 15.0));
+        pos.setY(i, ridge);
+      } else {
+        pos.setY(i, -40);
+      }
+    }
+    pvGeo.computeVertexNormals();
+    const pv = new THREE.Mesh(pvGeo, new THREE.MeshBasicMaterial({ color: 0x050810, fog: true }));
+    pv.position.set(-1400, 0, 8800);
+    pv.rotation.y = Math.PI + 0.28;
+    scene.add(pv);
+  })();
+
+  // 4 Distant LAX West-Flow Departure Aircraft (North of Pier, z < -3200)
+  const laxPlanes = [];
+  (function buildLAXTraffic() {
+    const dotTex = makeSoftDotTexture('#ffffff', 0.45);
+    for (let i = 0; i < 4; i++) {
+      const grp = new THREE.Group();
+      const strobe = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xe2e8f0, transparent: true, opacity: 0.75, depthWrite: false }));
+      strobe.scale.set(22, 22, 1);
+      const nav = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xef4444, transparent: true, opacity: 0.55, depthWrite: false }));
+      nav.position.set(0, 0, 12);
+      nav.scale.set(14, 14, 1);
+      grp.add(strobe, nav);
+      const alt = 900 + i * 380;
+      const zPos = -3600 - i * 850;
+      grp.position.set(1600 - i * 1900, alt, zPos);
+      scene.add(grp);
+      laxPlanes.push({ grp, strobe, speed: 140 + i * 25, phase: i * 1.4, baseAlt: alt });
+    }
+  })();
+
+  // 9 Offshore Spectator Boats outside 1,000 ft safety perimeter
+  const boats = [];
+  (function buildBoats() {
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x161d2b, roughness: 0.9, metalness: 0.0 });
+    const dotTex = makeSoftDotTexture('#ffffff', 0.5);
+    const coords = [
+      [-1550, -1080], [-1920, -640], [-2120, -180], [-2080, 420],
+      [-1720, 960],   [-1240, 1280], [-1320, -1290], [-2450, 110], [-1850, 1180]
+    ];
+    coords.forEach(([bx, bz], i) => {
+      const g = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(28, 7, 11), hullMat);
+      hull.position.y = 2.5;
+      g.add(hull);
+      const navCol = (i % 2 === 0) ? 0x22c55e : 0xef4444;
+      const nav = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: navCol, transparent: true, opacity: 0.65, depthWrite: false }));
+      nav.position.set(10, 9, 0); nav.scale.set(9, 9, 1);
+      const mast = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xfef3c7, transparent: true, opacity: 0.72, depthWrite: false }));
+      mast.position.set(-2, 16, 0); mast.scale.set(10, 10, 1);
+      g.add(nav, mast);
+      g.position.set(bx, 0, bz);
+      g.rotation.y = (i * 0.7) % Math.PI;
+      scene.add(g);
+      boats.push({ g, phase: i * 1.1 });
+    });
+  })();
+
+  // =========================================================================
+  // 6. STRICTLY ZERO-BLOOM PACIFIC OCEAN (7 SWELLS + PIER OCCLUSION + SURF)
+  // =========================================================================
+  const oceanUniforms = {
+    uTime: { value: 0 },
+    uBurstPosRad: { value: uBurstPosRad },
+    uBurstColInt: { value: uBurstColInt },
+    uRefScale: { value: state.waterRef },
+    uChop: { value: state.waterChop },
+    uPierGlow: { value: state.pierGlow }
+  };
+
+  const oceanMat = new THREE.ShaderMaterial({
+    uniforms: oceanUniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uChop;
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        // Subtle gentle ocean swell displacement seaward of shore (x < 0)
+        float seaMask = smoothstep(20.0, -140.0, wp.x);
+        float swell = sin(wp.x * 0.022 + wp.z * 0.009 + uTime * 1.15) * 1.1
+                    + sin(wp.x * 0.037 - wp.z * 0.017 + uTime * 1.55) * 0.65;
+        wp.y += swell * seaMask * (0.45 + 0.55 * uChop);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec4 uBurstPosRad[16];
+      uniform vec4 uBurstColInt[16];
+      uniform float uRefScale;
+      uniform float uChop;
+      uniform float uPierGlow;
+      varying vec3 vWorldPos;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0; float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 3; i++) {
+          v += a * vnoise(p);
+          p = rot * p * 2.07 + vec2(13.1, 7.7);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      // 7 non-harmonic swells + 3-octave domain-warped capillary ripples
+      vec3 oceanNormal(vec2 p, float t, float chop) {
+        float gx = 0.0; float gz = 0.0;
+        // 7 irrational-wavelength directional swells
+        float ph1 = dot(p, vec2(0.0231, 0.0087)) + t * 1.12;
+        float ph2 = dot(p, vec2(0.0394,-0.0153)) + t * 1.47;
+        float ph3 = dot(p, vec2(0.0617, 0.0241)) + t * 1.89;
+        float ph4 = dot(p, vec2(0.0943,-0.0419)) + t * 2.31;
+        float ph5 = dot(p, vec2(0.1411, 0.0683)) + t * 2.83;
+        float ph6 = dot(p, vec2(-0.071, 0.1190)) + t * 2.11;
+        float ph7 = dot(p, vec2(0.2130,-0.0970)) + t * 3.41;
+
+        gx += cos(ph1)*0.0231*1.4 + cos(ph2)*0.0394*1.0 + cos(ph3)*0.0617*0.65
+            + cos(ph4)*0.0943*0.42 + cos(ph5)*0.1411*0.26 + cos(ph6)*(-0.071)*0.22 + cos(ph7)*0.213*0.16;
+        gz += cos(ph1)*0.0087*1.4 + cos(ph2)*(-0.0153)*1.0 + cos(ph3)*0.0241*0.65
+            + cos(ph4)*(-0.0419)*0.42 + cos(ph5)*0.0683*0.26 + cos(ph6)*0.119*0.22 + cos(ph7)*(-0.097)*0.16;
+
+        // Domain-warped capillary ripples (never repeats cleanly)
+        vec2 warp = vec2(fbm(p * 0.0085 + t * 0.08), fbm(p * 0.0085 - t * 0.07 + 19.3));
+        vec2 cp = p * 0.068 + warp * 2.8 + vec2(t * 0.35, -t * 0.22);
+        float c0 = fbm(cp);
+        float cx = fbm(cp + vec2(0.12, 0.0)) - c0;
+        float cz = fbm(cp + vec2(0.0, 0.12)) - c0;
+        float amp = 0.55 + 0.95 * chop;
+        gx = (gx * 0.72 + cx * 2.2) * amp;
+        gz = (gz * 0.72 + cz * 2.2) * amp;
+        return normalize(vec3(-gx, 1.0, -gz));
+      }
+
+      // Signed-distance occlusion mask for 928 ft Pier deck + Roundhouse octagon
+      float pierOcclusion(vec2 p) {
+        // Pier deck: x in [-930, 8], z in [-19, 19]
+        vec2 dPier = abs(p - vec2(-461.0, 0.0)) - vec2(469.0, 19.5);
+        float sdfPier = length(max(dPier, 0.0)) + min(max(dPier.x, dPier.y), 0.0);
+        // Roundhouse octagon footprint at x = -928, z = 0, radius ~30 ft
+        float sdfRH = length(p - vec2(-928.0, 0.0)) - 31.0;
+        float sdf = min(sdfPier, sdfRH);
+        // Soft shadow penumbra around deck & piling splash zone
+        return smoothstep(-8.0, 26.0, sdf);
+      }
+
+      void main() {
+        // Discard ocean well inland of wet-sand swash
+        if (vWorldPos.x > 46.0) discard;
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 N = oceanNormal(vWorldPos.xz, uTime, uChop);
+
+        // Slow drifting wind-gust roughness modulation (0.18 - 0.44)
+        float gust = fbm(vWorldPos.xz * 0.0022 + vec2(uTime * 0.03, uTime * 0.05));
+        float rough = clamp(0.18 + gust * 0.26 + uChop * 0.08, 0.16, 0.48);
+        float alpha = rough * rough;
+        float alpha2 = alpha * alpha;
+
+        float NoV = max(0.02, dot(N, V));
+        float fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 5.0);
+
+        // Deep Pacific night base color
+        vec3 deepWater = vec3(0.004, 0.009, 0.017);
+        vec3 skyRef = vec3(0.015, 0.024, 0.042) * fresnel;
+        vec3 col = deepWater + skyRef;
+
+        // Pier/Roundhouse reflection occlusion
+        float occ = mix(0.24, 1.0, pierOcclusion(vWorldPos.xz));
+
+        // 16-light firework GGX water reflections (strictly clamped D <= 3.0)
+        vec3 pyroRef = vec3(0.0);
+        for (int i = 0; i < 16; i++) {
+          float inten = uBurstColInt[i].w;
+          if (inten > 0.015) {
+            vec3 toL = uBurstPosRad[i].xyz - vWorldPos;
+            float dist2 = max(900.0, dot(toL, toL));
+            vec3 L = normalize(toL);
+            vec3 H = normalize(L + V);
+            float NoH = max(0.0, dot(N, H));
+            float NoL = max(0.0, dot(N, L));
+            float spread = clamp(uBurstPosRad[i].w / 240.0, 0.14, 0.55);
+            float rEff = clamp(rough + spread * 0.25, 0.18, 0.62);
+            float a2 = rEff * rEff * rEff * rEff;
+            float denom = (NoH * NoH * (a2 - 1.0) + 1.0);
+            float D = min(3.0, a2 / max(0.001, 3.14159 * denom * denom));
+            // Wave-trough self-shadowing & grazing attenuation
+            float spec = D * NoL * fresnel * (115000.0 / (dist2 + 120000.0));
+            pyroRef += uBurstColInt[i].rgb * inten * spec * 0.52;
+          }
+        }
+        col += pyroRef * occ * (uRefScale * 1.45);
+
+        // Extremely subtle, localized pier lamp & Roundhouse shimmer (strictly sub-bloom)
+        float distPierZ = abs(vWorldPos.z);
+        float onPierX = smoothstep(-980.0, -900.0, vWorldPos.x) * smoothstep(20.0, -30.0, vWorldPos.x);
+        float pierGlowFall = exp(-distPierZ * 0.042) * onPierX;
+        float shimmer = 0.5 + 0.5 * sin(N.x * 16.0 + N.z * 12.0);
+        col += vec3(0.055, 0.042, 0.024) * pierGlowFall * shimmer * uPierGlow * 0.55 * occ;
+
+        // Subtle emerald Roundhouse tree reflection near pier tip
+        float dRH = length(vWorldPos.xz - vec2(-935.0, 0.0));
+        col += vec3(0.012, 0.068, 0.032) * exp(-dRH * 0.024) * shimmer * uPierGlow * 0.65 * occ;
+
+        // Dual-line breaking surf (outer sandbar roller at x ~ -185, inner swash at x ~ -22)
+        float waveNoise = fbm(vec2(vWorldPos.z * 0.009, uTime * 0.25));
+        float outerLine = -185.0 + sin(vWorldPos.z * 0.006 + uTime * 0.55) * 26.0 + (waveNoise - 0.5) * 32.0;
+        float innerLine = -24.0 + sin(vWorldPos.z * 0.008 - uTime * 0.72) * 14.0 + (waveNoise - 0.5) * 18.0;
+        float outerFoam = exp(-pow((vWorldPos.x - outerLine) / 14.0, 2.0)) * smoothstep(0.32, 0.72, waveNoise) * 0.16;
+        float innerFoam = exp(-pow((vWorldPos.x - innerLine) / 11.0, 2.0)) * (0.14 + 0.16 * waveNoise);
+        vec3 foamTint = vec3(0.14, 0.17, 0.22) + min(pyroRef * 0.22, vec3(0.12));
+        col += foamTint * (outerFoam + innerFoam);
+
+        // Smooth shoreline alpha feather into wet sand
+        float shoreFade = smoothstep(44.0, -4.0, vWorldPos.x);
+
+        // STRICT ZERO-BLOOM COMPRESSION: mathematically < 0.68 (bloom threshold is 1.12)
+        col = col / (1.0 + col * 1.48);
+        col = clamp(col, vec3(0.0), vec3(0.66));
+
+        gl_FragColor = vec4(col, shoreFade);
+      }
+    `,
+    transparent: true
+  });
+
+  const oceanGeo = new THREE.PlaneGeometry(11000, 14000, 110, 110);
+  oceanGeo.rotateX(-Math.PI / 2);
+  const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  oceanMesh.position.set(-5420, 0, 0);
+  scene.add(oceanMesh);
+
+  // =========================================================================
+  // 7. 128x128 ESRI SATELLITE COASTAL TERRAIN + PROCEDURAL FALLBACK
+  // =========================================================================
+  function createFallbackCoastTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 512, 0);
+    g.addColorStop(0.0, '#09111c'); // offshore
+    g.addColorStop(0.46, '#141922'); // wet sand
+    g.addColorStop(0.56, '#2e2a24'); // dry beach
+    g.addColorStop(0.68, '#1d222c'); // Strand & blocks
+    g.addColorStop(1.0, '#141822'); // Manhattan Beach hill
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+    // Subtle street grid inland
+    ctx.strokeStyle = 'rgba(245, 200, 130, 0.16)';
+    ctx.lineWidth = 1.5;
+    for (let y = 24; y < 512; y += 34) {
+      ctx.beginPath(); ctx.moveTo(310, y); ctx.lineTo(512, y); ctx.stroke();
+    }
+    for (let x = 320; x < 512; x += 42) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const coastTexture = createFallbackCoastTexture();
+
+  // Build composite Zoom-17 Esri satellite canvas (5x5 tiles) asynchronously
+  (function loadEsriSatellite() {
+    const z = 17;
+    const n = Math.pow(2, z);
+    const latRad = PIER_LAT * Math.PI / 180;
+    const cxTile = Math.floor(((PIER_LON + 180) / 360) * n);
+    const cyTile = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
+
+    const grid = 5;
+    const half = 2;
+    const comp = document.createElement('canvas');
+    comp.width = grid * 256;
+    comp.height = grid * 256;
+    const ctx = comp.getContext('2d');
+    ctx.fillStyle = '#0d131f';
+    ctx.fillRect(0, 0, comp.width, comp.height);
+
+    let loaded = 0;
+    state.esriTotal = grid * grid;
+    for (let dx = -half; dx <= half; dx++) {
+      for (let dy = -half; dy <= half; dy++) {
+        const tx = cxTile + dx;
+        const ty = cyTile + dy;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          // Rotate canvas slightly? We map UV with pier bearing directly in terrain shader
+          ctx.drawImage(img, (dx + half) * 256, (dy + half) * 256, 256, 256);
+          loaded++;
+          state.esriLoaded = loaded;
+          coastTexture.image = comp;
+          coastTexture.needsUpdate = true;
+        };
+        img.onerror = () => {};
+        img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
+      }
+    }
+  })();
+
+  const terrainUniforms = {
+    uMap: { value: coastTexture },
+    uBurstPosRad: { value: uBurstPosRad },
+    uBurstColInt: { value: uBurstColInt },
+    uPierGlow: { value: state.pierGlow }
+  };
+
+  const terrainGeo = new THREE.PlaneGeometry(4600, 6200, 128, 128);
+  terrainGeo.rotateX(-Math.PI / 2);
+  // Sculpt realistic coastal topography: underwater west of x=0, gentle beach rise x=0..340, Manhattan Beach hill inland
+  const tPos = terrainGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) {
+    const lx = tPos.getX(i) + 1850; // world X spans [-450, +4150]
+    const lz = tPos.getZ(i);
+    let y = 0;
+    if (lx < 10) {
+      y = -2.0 - Math.min(28, (10 - lx) * 0.08);
+    } else if (lx < 320) {
+      y = 0.5 + ((lx - 10) / 310) * 14.5;
+    } else {
+      const hill = (lx - 320) * 0.068 + Math.sin(lz * 0.002) * 6.0;
+      y = 15.0 + Math.min(185, hill);
+    }
+    tPos.setY(i, y);
+  }
+  terrainGeo.computeVertexNormals();
+
+  const terrainMat = new THREE.ShaderMaterial({
+    uniforms: terrainUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec3 vNormalW;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec4 uBurstPosRad[16];
+      uniform vec4 uBurstColInt[16];
+      uniform float uPierGlow;
+      varying vec3 vWorldPos;
+      varying vec3 vNormalW;
+      varying vec2 vUv;
+
+      void main() {
+        // Cleanly discard ocean-side terrain below swash line (eliminates coastal seam artifacts)
+        if (vWorldPos.x < -12.0) discard;
+
+        // Map world (x,z) aligned to 246.2° pier bearing into Esri tile UV
+        float ang = 0.415; // ~23.8 deg coastal rotation
+        vec2 rel = (vWorldPos.xz - vec2(400.0, 0.0)) / 4200.0;
+        vec2 rotUv = vec2(
+          rel.x * cos(ang) - rel.y * sin(ang),
+          rel.x * sin(ang) + rel.y * cos(ang)
+        ) + 0.5;
+        vec3 sat = texture2D(uMap, clamp(rotUv, 0.01, 0.99)).rgb;
+
+        // 7:00 PM December night grade: dark-taupe beach sand, cool coastal shadow
+        float lum = dot(sat, vec3(0.299, 0.587, 0.114));
+        float isBeach = smoothstep(380.0, 120.0, vWorldPos.x);
+        vec3 sandTone = mix(vec3(0.055, 0.052, 0.050), vec3(0.095, 0.088, 0.078), clamp(lum * 1.4, 0.0, 1.0));
+        vec3 urbanTone = sat * vec3(0.11, 0.12, 0.15);
+        vec3 baseCol = mix(urbanTone, sandTone, isBeach);
+
+        // Subtle warm urban street/window glow inland of The Strand (x > 330)
+        float inlandMask = smoothstep(310.0, 410.0, vWorldPos.x);
+        float brightSpot = smoothstep(0.62, 0.92, lum) * inlandMask;
+        baseCol += vec3(0.24, 0.16, 0.08) * brightSpot * 0.48;
+
+        // Skechers Snow Park / Lower Pier Plaza warm holiday glow (x ~ 240, z ~ 0)
+        float dPlaza = length(vWorldPos.xz - vec2(260.0, 0.0));
+        baseCol += vec3(0.16, 0.12, 0.07) * exp(-dPlaza * 0.0085) * (0.45 + 0.55 * uPierGlow);
+
+        // Subdued firework bounce light on sand/beach (clamped <= 0.18 to prevent red/salmon artifacts)
+        vec3 bounce = vec3(0.0);
+        for (int i = 0; i < 12; i++) {
+          float inten = uBurstColInt[i].w;
+          if (inten > 0.02) {
+            vec3 toL = uBurstPosRad[i].xyz - vWorldPos;
+            float d2 = max(40000.0, dot(toL, toL));
+            float ndl = max(0.0, dot(vNormalW, normalize(toL)));
+            bounce += uBurstColInt[i].rgb * inten * ndl * (22000.0 / d2);
+          }
+        }
+        baseCol += min(bounce, vec3(0.18));
+
+        // Wet-sand darkening near waterline
+        float wet = smoothstep(45.0, -8.0, vWorldPos.x);
+        baseCol *= mix(1.0, 0.52, wet);
+
+        // Distance atmospheric fog blend
+        float dist = length(cameraPosition - vWorldPos);
+        float fogF = 1.0 - exp(-pow(dist * 0.000145, 2.0));
+        baseCol = mix(baseCol, vec3(0.015, 0.022, 0.038), clamp(fogF, 0.0, 0.85));
+
+        gl_FragColor = vec4(baseCol, smoothstep(-12.0, 12.0, vWorldPos.x));
+      }
+    `,
+    transparent: true
+  });
+
+  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+  terrainMesh.position.set(1850, 0, 0);
+  scene.add(terrainMesh);
+
+  // Subtle Beachfront Homes & Holiday Crowd Shimmer along The Strand
+  (function buildCoastalContext() {
+    const houseGeo = new THREE.BoxGeometry(1, 1, 1);
+    const houseMat = new THREE.MeshStandardMaterial({ color: 0x1a202e, roughness: 0.94, metalness: 0.0 });
+    const count = 110;
+    const im = new THREE.InstancedMesh(houseGeo, houseMat, count);
+    const dummy = new THREE.Object3D();
+    let seed = 4201;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < count; i++) {
+      const z = -2200 + i * 40 + (rand() - 0.5) * 14;
+      if (Math.abs(z) < 65) { dummy.scale.set(0.01, 0.01, 0.01); }
+      else {
+        const x = 395 + rand() * 580;
+        const h = 20 + rand() * 18;
+        const elev = 15 + Math.max(0, (x - 320) * 0.068);
+        dummy.position.set(x, elev + h * 0.5, z);
+        dummy.scale.set(32 + rand() * 20, h, 26 + rand() * 16);
+      }
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(im);
+
+    // Lifeguard Tower 14th Street (North Beach)
+    const lg = new THREE.Group();
+    const lgMat = new THREE.MeshStandardMaterial({ color: 0x264463, roughness: 0.9, metalness: 0.0 });
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(11, 9, 11), lgMat);
+    cabin.position.y = 13;
+    const stilts = new THREE.Mesh(new THREE.BoxGeometry(9, 8.5, 9), new THREE.MeshStandardMaterial({ color: 0x22262f, roughness: 0.95 }));
+    stilts.position.y = 4.25;
+    lg.add(cabin, stilts);
+    lg.position.set(145, 7, -515);
+    scene.add(lg);
+
+    // Subtle holiday spectator crowd lights along North & South Beach
+    const cCount = 320;
+    const cPos = new Float32Array(cCount * 3);
+    const cCol = new Float32Array(cCount * 3);
+    for (let i = 0; i < cCount; i++) {
+      const x = 75 + rand() * 245;
+      const z = (rand() - 0.5) * 2400;
+      cPos[i * 3] = x;
+      cPos[i * 3 + 1] = 2 + (x / 320) * 13;
+      cPos[i * 3 + 2] = z;
+      const warm = rand() > 0.3;
+      cCol[i * 3] = warm ? 0.55 : 0.35;
+      cCol[i * 3 + 1] = warm ? 0.42 : 0.46;
+      cCol[i * 3 + 2] = warm ? 0.25 : 0.58;
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+    cg.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+    scene.add(new THREE.Points(cg, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, transparent: true, opacity: 0.52, depthWrite: false })));
+  })();
+
+  // =========================================================================
+  // 8. SUB-BLOOM MATTE PBR MANHATTAN BEACH PIER, ROUNDHOUSE & MORTAR RACKS
+  // =========================================================================
+  const pierGroup = new THREE.Group();
+  scene.add(pierGroup);
+
+  const concreteMat = new THREE.MeshStandardMaterial({ color: 0x3b3e45, roughness: 0.94, metalness: 0.0 });
+  const pilingMat   = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.96, metalness: 0.0 });
+  const railMat     = new THREE.MeshStandardMaterial({ color: 0x454952, roughness: 0.92, metalness: 0.0 });
+
+  // Pier Deck (928 ft long, 28 ft wide)
+  const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(PIER_LEN, 2.8, 28), concreteMat);
+  deckMesh.position.set(-PIER_LEN / 2, PIER_DECK_Y - 1.4, 0);
+  pierGroup.add(deckMesh);
+
+  // Rounded pier tip platform
+  const tipMesh = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 3.0, 24), concreteMat);
+  tipMesh.position.set(-PIER_LEN, PIER_DECK_Y - 1.4, 0);
+  pierGroup.add(tipMesh);
+
+  // Side concrete parapets
+  for (const side of [-13.4, 13.4]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(PIER_LEN - 26, 3.4, 1.2), railMat);
+    rail.position.set(-(PIER_LEN - 26) / 2, PIER_DECK_Y + 1.7, side);
+    pierGroup.add(rail);
+  }
+
+  // 19 Piling Bents (4 pilings per bent)
+  const pilingGeo = new THREE.CylinderGeometry(1.15, 1.35, 34, 8);
+  const pilingsIM = new THREE.InstancedMesh(pilingGeo, pilingMat, 19 * 4);
+  const pDummy = new THREE.Object3D();
+  let pIdx = 0;
+  for (let b = 0; b < 19; b++) {
+    const px = -24 - b * 48;
+    for (const pz of [-11, -3.8, 3.8, 11]) {
+      pDummy.position.set(px, PIER_DECK_Y - 18, pz);
+      pDummy.updateMatrix();
+      pilingsIM.setMatrixAt(pIdx++, pDummy.matrix);
+    }
+  }
+  pierGroup.add(pilingsIM);
+
+  // Sub-bloom 2600K Pier Lamp Posts (strictly NO additive halos)
+  const lampBulbMats = [];
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x20252e, roughness: 0.88, metalness: 0.0 });
+  for (let i = 0; i < 13; i++) {
+    const lx = -65 - i * 68;
+    for (const side of [-12.5, 12.5]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 13, 6), poleMat);
+      pole.position.set(lx, PIER_DECK_Y + 6.5, side);
+      pierGroup.add(pole);
+      const bMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.44, 0.28) });
+      lampBulbMats.push(bMat);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.85, 6, 6), bMat);
+      bulb.position.set(lx, PIER_DECK_Y + 13.4, side);
+      pierGroup.add(bulb);
+    }
+  }
+
+  // Octagonal Mediterranean Roundhouse Aquarium + Emerald Tree + 2026 Golden Octopus Star
+  const rh = new THREE.Group();
+  rh.position.set(-PIER_LEN, PIER_DECK_Y, 0);
+  pierGroup.add(rh);
+
+  const rhWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(23, 24.5, 15, 8),
+    new THREE.MeshStandardMaterial({ color: 0x5c5348, roughness: 0.94, metalness: 0.0 })
+  );
+  rhWall.position.y = 7.5;
+  rh.add(rhWall);
+
+  const rhWinMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.42, 0.34, 0.20), transparent: true, opacity: 0.72 });
+  const rhWin = new THREE.Mesh(new THREE.CylinderGeometry(23.3, 23.3, 4.6, 8), rhWinMat);
+  rhWin.position.y = 9.0;
+  rh.add(rhWin);
+
+  const rhRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(27.5, 10.5, 8),
+    new THREE.MeshStandardMaterial({ color: 0x542c22, roughness: 0.92, metalness: 0.0 })
+  );
+  rhRoof.position.y = 20.2;
+  rh.add(rhRoof);
+
+  // Delicate Emerald Holiday Tree on Roundhouse Roof (pinpoint LEDs, sub-bloom)
+  const treeBase = new THREE.Mesh(
+    new THREE.ConeGeometry(7.2, 22, 12),
+    new THREE.MeshStandardMaterial({ color: 0x0b2618, roughness: 0.95, metalness: 0.0 })
+  );
+  treeBase.position.y = 35.5;
+  rh.add(treeBase);
+
+  const treeLedCount = 190;
+  const tlPos = new Float32Array(treeLedCount * 3);
+  const tlCol = new Float32Array(treeLedCount * 3);
+  for (let i = 0; i < treeLedCount; i++) {
+    const f = i / treeLedCount;
+    const ang = f * Math.PI * 16;
+    const r = (1 - f) * 7.3 + 0.4;
+    tlPos[i * 3]     = Math.cos(ang) * r;
+    tlPos[i * 3 + 1] = 25.0 + f * 21.0;
+    tlPos[i * 3 + 2] = Math.sin(ang) * r;
+    const goldAccent = (i % 13 === 0);
+    tlCol[i * 3]     = goldAccent ? 0.65 : 0.06;
+    tlCol[i * 3 + 1] = goldAccent ? 0.52 : 0.72;
+    tlCol[i * 3 + 2] = goldAccent ? 0.16 : 0.26;
+  }
+  const tlGeo = new THREE.BufferGeometry();
+  tlGeo.setAttribute('position', new THREE.BufferAttribute(tlPos, 3));
+  tlGeo.setAttribute('color', new THREE.BufferAttribute(tlCol, 3));
+  const treeLedMat = new THREE.PointsMaterial({ size: 2.3, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
+  rh.add(new THREE.Points(tlGeo, treeLedMat));
+
+  // Compact 2026 Golden Octopus Star Topper (sub-bloom)
+  const topperMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.76, 0.60, 0.20) });
+  const topper = new THREE.Mesh(new THREE.OctahedronGeometry(2.1, 0), topperMat);
+  topper.position.y = 48.0;
+  rh.add(topper);
+
+  // Physical Pier Mortar Racks & Multi-Shot Cake Boxes along firing stations
+  const mortarStations = [-220, -340, -455, -565, -675, -785, -860];
+  (function buildMortarRacks() {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2f24, roughness: 0.95, metalness: 0.0 });
+    const tubeMat = new THREE.MeshStandardMaterial({ color: 0x1b1e26, roughness: 0.85, metalness: 0.1 });
+    const foilMat = new THREE.MeshStandardMaterial({ color: 0x4b4e57, roughness: 0.78, metalness: 0.15 });
+    mortarStations.forEach((mx) => {
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 4.5), woodMat);
+      rack.position.set(mx, PIER_DECK_Y + 1.6, 0);
+      pierGroup.add(rack);
+      for (let t = -3.2; t <= 3.2; t += 1.6) {
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.8, 6), tubeMat);
+        tube.position.set(mx + t, PIER_DECK_Y + 2.2, 0);
+        pierGroup.add(tube);
+      }
+      const cake = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.8, 3.2), foilMat);
+      cake.position.set(mx + 14, PIER_DECK_Y + 0.9, 6.5);
+      pierGroup.add(cake);
+    });
+  })();
+
+  // Optional 3D 1,000 ft Marine Safety Perimeter Arc (visible when Telemetry is ON)
+  const safetyArc = (function buildSafetyArc() {
+    const pts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = -Math.PI * 0.55 + (i / 64) * Math.PI * 1.1;
+      pts.push(new THREE.Vector3(-560 - Math.cos(a) * 1000, 4, Math.sin(a) * 1000));
+    }
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 36, gapSize: 22, transparent: true, opacity: 0.55 }));
+    l.computeLineDistances();
+    l.visible = false;
+    scene.add(l);
+    return l;
+  })();
+
+  const TELEMETRY_PINS = [
+    { pos: new THREE.Vector3(-455, PIER_DECK_Y + 14, 0), title: '★ RACK 46 BAY', sub: 'Mid-Show 5"–6" Aerials (08:18)', rack: true },
+    { pos: new THREE.Vector3(-675, PIER_DECK_Y + 14, 0), title: '★ RACK 48 BAY', sub: 'Red Mines & Screamers (13:16)', rack: true },
+    { pos: new THREE.Vector3(-240, PIER_DECK_Y + 14, 8), title: 'PIER DECK CAKES', sub: 'Multi-Shot V-Fan & Cracklers', rack: false },
+    { pos: new THREE.Vector3(-820, PIER_DECK_Y + 14, 0), title: 'FINALE CHAINS', sub: '3"–6" Quick-Match Barrage', rack: false },
+    { pos: new THREE.Vector3(-928, PIER_DECK_Y + 54, 0), title: 'ROUNDHOUSE TREE', sub: '928 ft Tip • 2026 Octopus Star', rack: false }
+  ];
+  const teleLayer = document.getElementById('telemetry-layer');
+  const teleEls = TELEMETRY_PINS.map((p) => {
+    const el = document.createElement('div');
+    el.className = 'tele-pin' + (p.rack ? ' rack' : '');
+    el.innerHTML = `${p.title}<small>${p.sub}</small>`;
+    teleLayer.appendChild(el);
+    return el;
+  });
+
+  function applyPierGlowUI() {
+    const g = state.pierGlow;
+    oceanUniforms.uPierGlow.value = g;
+    terrainUniforms.uPierGlow.value = g;
+    const f = 0.25 + g * 1.45;
+    lampBulbMats.forEach((m) => m.color.setRGB(0.50 * f, 0.40 * f, 0.24 * f));
+    rhWinMat.color.setRGB(0.38 * f, 0.30 * f, 0.18 * f);
+    treeLedMat.opacity = Math.min(1.0, 0.35 + g * 1.9);
+    topperMat.color.setRGB(0.66 * f, 0.52 * f, 0.18 * f);
+  }
+  applyPierGlowUI();
+
+  // =========================================================================
+  // 9. ZERO-GC PYROTECHNIC ENGINE (20 ARCHETYPES, RISING COMETS, RIBBONS, SMOKE)
+  // =========================================================================
+  function makeSoftDotTexture(hex, falloff = 0.45) {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, hex);
+    g.addColorStop(falloff, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // --- 9A. Stars Pool (16,000 zero-GC) ---
+  const MAX_STARS = 16000;
+  const sActive = new Uint8Array(MAX_STARS);
+  const sPos = new Float32Array(MAX_STARS * 3);
+  const sVel = new Float32Array(MAX_STARS * 3);
+  const sPrev = new Float32Array(MAX_STARS * 3);
+  const sAge = new Float32Array(MAX_STARS);
+  const sLife = new Float32Array(MAX_STARS);
+  const sDrag = new Float32Array(MAX_STARS);
+  const sGrav = new Float32Array(MAX_STARS);
+  const sSize = new Float32Array(MAX_STARS);
+  const sColA = new Float32Array(MAX_STARS * 3);
+  const sColB = new Float32Array(MAX_STARS * 3);
+  const sColOut = new Float32Array(MAX_STARS * 3);
+  const sKind = new Uint8Array(MAX_STARS); // 0=norm, 1=strobe, 2=crackle, 3=crossette, 4=fish, 5=leaf, 6=willow
+  const sSeed = new Float32Array(MAX_STARS);
+  let starCursor = 0;
+  let activeStarCount = 0;
+
+  const starGeo = new THREE.BufferGeometry();
+  const starPosAttr = new THREE.BufferAttribute(sPos, 3);
+  const starColAttr = new THREE.BufferAttribute(sColOut, 3);
+  const starSizeAttr = new THREE.BufferAttribute(sSize, 1);
+  starPosAttr.setUsage(THREE.DynamicDrawUsage);
+  starColAttr.setUsage(THREE.DynamicDrawUsage);
+  starSizeAttr.setUsage(THREE.DynamicDrawUsage);
+  starGeo.setAttribute('position', starPosAttr);
+  starGeo.setAttribute('aColor', starColAttr);
+  starGeo.setAttribute('aSize', starSizeAttr);
+
+  const starMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uPR: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      uniform float uPR;
+      varying vec3 vColor;
+      void main() {
+        vColor = aColor;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float dist = max(30.0, -mv.z);
+        gl_PointSize = clamp(aSize * uPR * (460.0 / dist), 1.5, 44.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float r2 = dot(uv, uv);
+        if (r2 > 0.25) discard;
+        float core = exp(-r2 * 38.0);
+        float halo = exp(-r2 * 11.0) * 0.55;
+        // White-hot incandescent core transitioning to saturated spectral emission (clamped <= 2.75)
+        vec3 col = min(vec3(2.75), vColor * (halo + core * 1.15) + vec3(1.0) * core * 0.65);
+        gl_FragColor = vec4(col, clamp(core + halo, 0.0, 1.0));
+      }
+    `
+  });
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.frustumCulled = false;
+  scene.add(starPoints);
+
+  // --- 9B. Volumetric Tapered Quad Ribbon Trails (16,000 segments, zero-GC) ---
+  const MAX_RIBBONS = 16000;
+  const rPos = new Float32Array(MAX_RIBBONS * 6 * 3);
+  const rCol = new Float32Array(MAX_RIBBONS * 6 * 3);
+  const ribGeo = new THREE.BufferGeometry();
+  const ribPosAttr = new THREE.BufferAttribute(rPos, 3);
+  const ribColAttr = new THREE.BufferAttribute(rCol, 3);
+  ribPosAttr.setUsage(THREE.DynamicDrawUsage);
+  ribColAttr.setUsage(THREE.DynamicDrawUsage);
+  ribGeo.setAttribute('position', ribPosAttr);
+  ribGeo.setAttribute('color', ribColAttr);
+  const ribMat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const ribMesh = new THREE.Mesh(ribGeo, ribMat);
+  ribMesh.frustumCulled = false;
+  scene.add(ribMesh);
+  let activeRibbonCount = 0;
+
+  // --- 9C. Micro-Sparks Pool (10,000 zero-GC for mortar sparks, crackle, glitter) ---
+  const MAX_SPARKS = 10000;
+  const spActive = new Uint8Array(MAX_SPARKS);
+  const spPos = new Float32Array(MAX_SPARKS * 3);
+  const spVel = new Float32Array(MAX_SPARKS * 3);
+  const spCol = new Float32Array(MAX_SPARKS * 3);
+  const spAge = new Float32Array(MAX_SPARKS);
+  const spLife = new Float32Array(MAX_SPARKS);
+  let sparkCursor = 0;
+
+  const sparkGeo = new THREE.BufferGeometry();
+  const spPosAttr = new THREE.BufferAttribute(spPos, 3);
+  const spColAttr = new THREE.BufferAttribute(spCol, 3);
+  spPosAttr.setUsage(THREE.DynamicDrawUsage);
+  spColAttr.setUsage(THREE.DynamicDrawUsage);
+  sparkGeo.setAttribute('position', spPosAttr);
+  sparkGeo.setAttribute('color', spColAttr);
+  const sparkPoints = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+    size: 2.6, vertexColors: true, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  sparkPoints.frustumCulled = false;
+  scene.add(sparkPoints);
+
+  // --- 9D. Volumetric Internally-Lit Smoke Pool (550 puffs, Ekman shear) ---
+  const MAX_SMOKE = 550;
+  const smActive = new Uint8Array(MAX_SMOKE);
+  const smPos = new Float32Array(MAX_SMOKE * 3);
+  const smVel = new Float32Array(MAX_SMOKE * 3);
+  const smAge = new Float32Array(MAX_SMOKE);
+  const smLife = new Float32Array(MAX_SMOKE);
+  const smSize = new Float32Array(MAX_SMOKE);
+  const smCol = new Float32Array(MAX_SMOKE * 3);
+  let smokeCursor = 0;
+  let activeSmokeCount = 0;
+
+  const smokeGeo = new THREE.BufferGeometry();
+  const smPosAttr = new THREE.BufferAttribute(smPos, 3);
+  const smColAttr = new THREE.BufferAttribute(smCol, 3);
+  const smSizeAttr = new THREE.BufferAttribute(smSize, 1);
+  smPosAttr.setUsage(THREE.DynamicDrawUsage);
+  smColAttr.setUsage(THREE.DynamicDrawUsage);
+  smSizeAttr.setUsage(THREE.DynamicDrawUsage);
+  smokeGeo.setAttribute('position', smPosAttr);
+  smokeGeo.setAttribute('aColor', smColAttr);
+  smokeGeo.setAttribute('aSize', smSizeAttr);
+
+  const smokeMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uPR: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uBurstPosRad: { value: uBurstPosRad },
+      uBurstColInt: { value: uBurstColInt }
+    },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      uniform float uPR;
+      varying vec3 vColor;
+      varying vec3 vWorldPos;
+      void main() {
+        vColor = aColor;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vec4 mv = viewMatrix * wp;
+        float dist = max(60.0, -mv.z);
+        gl_PointSize = clamp(aSize * uPR * (420.0 / dist), 0.0, 210.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec4 uBurstPosRad[16];
+      uniform vec4 uBurstColInt[16];
+      varying vec3 vColor;
+      varying vec3 vWorldPos;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float r = length(uv);
+        if (r > 0.5) discard;
+        float puff = smoothstep(0.5, 0.08, r);
+        vec3 lit = vec3(0.025, 0.032, 0.048);
+        for (int i = 0; i < 8; i++) {
+          float inten = uBurstColInt[i].w;
+          if (inten > 0.02) {
+            float d2 = dot(uBurstPosRad[i].xyz - vWorldPos, uBurstPosRad[i].xyz - vWorldPos);
+            lit += uBurstColInt[i].rgb * inten * (28000.0 / (d2 + 28000.0)) * 0.22;
+          }
+        }
+        vec3 col = min(vec3(0.55), lit * vColor);
+        gl_FragColor = vec4(col, puff * 0.24 * vColor.r);
+      }
+    `
+  });
+  const smokePoints = new THREE.Points(smokeGeo, smokeMat);
+  smokePoints.frustumCulled = false;
+  scene.add(smokePoints);
+
+  // --- 9E. Rising Lift-Charge Comets Pool (256 slots) ---
+  const MAX_COMETS = 256;
+  const comets = Array.from({ length: MAX_COMETS }, () => ({
+    active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    t: 0, fuse: 1.5, archetype: 0, colA: [1, 0.8, 0.3], colB: [1, 0.4, 0.2], scale: 1, soundDone: false
+  }));
+  const cmPos = new Float32Array(MAX_COMETS * 3);
+  const cmCol = new Float32Array(MAX_COMETS * 3);
+  const cmGeo = new THREE.BufferGeometry();
+  const cmPosAttr = new THREE.BufferAttribute(cmPos, 3);
+  const cmColAttr = new THREE.BufferAttribute(cmCol, 3);
+  cmPosAttr.setUsage(THREE.DynamicDrawUsage);
+  cmColAttr.setUsage(THREE.DynamicDrawUsage);
+  cmGeo.setAttribute('position', cmPosAttr);
+  cmGeo.setAttribute('color', cmColAttr);
+  const cometPoints = new THREE.Points(cmGeo, new THREE.PointsMaterial({
+    size: 7.5, map: makeSoftDotTexture('#fff4cc', 0.35), vertexColors: true,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  cometPoints.frustumCulled = false;
+  scene.add(cometPoints);
+  let activeCometCount = 0;
+
+  // --- 9F. Salute Fresnel Shockwave Halos (16 slots) ---
+  const shockPool = [];
+  const shockGeo = new THREE.SphereGeometry(1, 20, 14);
+  for (let i = 0; i < 16; i++) {
+    const sm = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+      uniforms: { uAlpha: { value: 0 }, uCol: { value: new THREE.Color(0.85, 0.92, 1.0) } },
+      vertexShader: `
+        varying vec3 vN; varying vec3 vV;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vN = normalize(mat3(modelMatrix) * normal);
+          vV = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uAlpha; uniform vec3 uCol;
+        varying vec3 vN; varying vec3 vV;
+        void main() {
+          float fres = pow(1.0 - max(0.0, abs(dot(vN, vV))), 2.6);
+          gl_FragColor = vec4(uCol * fres * 1.15, fres * uAlpha);
+        }
+      `
+    });
+    const m = new THREE.Mesh(shockGeo, sm);
+    m.visible = false;
+    scene.add(m);
+    shockPool.push({ mesh: m, mat: sm, age: 0, life: 0.42, maxR: 120 });
+  }
+  let shockCursor = 0;
+
+  // Active bursts tracker for 16-light GI & iris exposure
+  const activeBursts = [];
+
+  // Deterministic PRNG for show choreography
+  let cueSeed = 12132026;
+  function sRand() {
+    cueSeed = (cueSeed * 1664525 + 1013904223) >>> 0;
+    return cueSeed / 4294967296;
+  }
+
+  function spawnStar(x, y, z, vx, vy, vz, life, drag, grav, size, cA, cB, kind) {
+    const idx = starCursor;
+    starCursor = (starCursor + 1) % MAX_STARS;
+    sActive[idx] = 1;
+    const i3 = idx * 3;
+    sPos[i3] = x; sPos[i3 + 1] = y; sPos[i3 + 2] = z;
+    sPrev[i3] = x; sPrev[i3 + 1] = y; sPrev[i3 + 2] = z;
+    sVel[i3] = vx; sVel[i3 + 1] = vy; sVel[i3 + 2] = vz;
+    sAge[idx] = 0;
+    sLife[idx] = life;
+    sDrag[idx] = drag;
+    sGrav[idx] = grav;
+    sSize[idx] = size;
+    sColA[i3] = cA[0]; sColA[i3 + 1] = cA[1]; sColA[i3 + 2] = cA[2];
+    sColB[i3] = cB[0]; sColB[i3 + 1] = cB[1]; sColB[i3 + 2] = cB[2];
+    sColOut[i3] = cA[0]; sColOut[i3 + 1] = cA[1]; sColOut[i3 + 2] = cA[2];
+    sKind[idx] = kind;
+    sSeed[idx] = Math.random() * 100;
+  }
+
+  function spawnSpark(x, y, z, vx, vy, vz, life, r, g, b) {
+    const idx = sparkCursor;
+    sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
+    spActive[idx] = 1;
+    const i3 = idx * 3;
+    spPos[i3] = x; spPos[i3 + 1] = y; spPos[i3 + 2] = z;
+    spVel[i3] = vx; spVel[i3 + 1] = vy; spVel[i3 + 2] = vz;
+    spCol[i3] = r; spCol[i3 + 1] = g; spCol[i3 + 2] = b;
+    spAge[idx] = 0;
+    spLife[idx] = life;
+  }
+
+  function spawnSmoke(x, y, z, size, life) {
+    const idx = smokeCursor;
+    smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+    smActive[idx] = 1;
+    const i3 = idx * 3;
+    smPos[i3] = x; smPos[i3 + 1] = y; smPos[i3 + 2] = z;
+    smVel[i3] = (Math.random() - 0.5) * 6;
+    smVel[i3 + 1] = 4 + Math.random() * 6;
+    smVel[i3 + 2] = (Math.random() - 0.5) * 6;
+    smAge[idx] = 0;
+    smLife[idx] = life;
+    smSize[idx] = size;
+    smCol[i3] = 1; smCol[i3 + 1] = 1; smCol[i3 + 2] = 1;
+  }
+
+  function spawnShockwave(x, y, z, maxR, col) {
+    const s = shockPool[shockCursor];
+    shockCursor = (shockCursor + 1) % shockPool.length;
+    s.age = 0;
+    s.life = 0.44;
+    s.maxR = maxR;
+    s.mesh.position.set(x, y, z);
+    s.mesh.scale.setScalar(8);
+    s.mesh.visible = true;
+    s.mat.uniforms.uCol.value.setRGB(col[0], col[1], col[2]);
+    s.mat.uniforms.uAlpha.value = 0.65;
+  }
+
+  const PALETTES = [
+    [[2.4, 0.35, 0.25], [2.2, 1.45, 0.35]], // Crimson -> Gold
+    [[0.25, 2.2, 1.35], [0.35, 1.4, 2.5]],  // Emerald -> Cyan
+    [[2.5, 1.75, 0.55], [1.9, 0.85, 0.22]], // Brocade Gold -> Amber
+    [[2.4, 0.3, 1.75],  [0.5, 1.4, 2.5]],   // Magenta -> Electric Blue
+    [[2.4, 2.35, 2.2],  [1.4, 1.85, 2.5]],  // Titanium Silver -> Ice Blue
+    [[2.5, 0.55, 0.15], [2.4, 0.18, 0.35]], // Tangerine -> Ruby
+    [[0.4, 1.2, 2.5],   [2.3, 2.1, 1.4]],   // Cobalt -> Warm White
+    [[2.4, 0.22, 0.38], [2.4, 2.3, 2.1]]    // Holiday Red -> Silver
+  ];
+
+  // 20 Distinct Pyrotechnic Archetypes
+  function detonateShell(x, y, z, arch, cA, cB, scale, playSoundNow) {
+    const qMult = state.quality === 'balanced' ? 0.65 : (state.quality === 'high' ? 0.85 : 1.0);
+    const radius = (95 + scale * 85);
+    activeBursts.push({ x, y, z, r: radius, c: [cA[0] * 0.55, cA[1] * 0.55, cA[2] * 0.55], age: 0, life: 1.8 + scale * 0.9, inten: 1.45 * scale });
+
+    // Smoke puff cluster at burst apex
+    for (let k = 0; k < 3; k++) {
+      spawnSmoke(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 20, z + (Math.random() - 0.5) * 30, 65 + scale * 45, 7 + Math.random() * 5);
+    }
+
+    if (playSoundNow) triggerPyroSound(x, y, z, arch, scale);
+
+    const randDir = () => {
+      const u = Math.random() * Math.PI * 2;
+      const v = Math.acos(2 * Math.random() - 1);
+      return [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)];
+    };
+
+    const type = arch % 20;
+    if (type === 0 || type === 1) {
+      // 0: Color-Changing Chrysanthemum / 1: Peony with Pistil
+      const cnt = Math.floor((110 + scale * 80) * qMult);
+      const spd = 125 + scale * 95;
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = spd * (0.88 + Math.random() * 0.22);
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 1.8 + Math.random()*0.9, type===0 ? 0.962 : 0.968, 32, 7.5 + scale*2, cA, cB, 0);
+      }
+      if (type === 1) {
+        for (let i = 0; i < Math.floor(45 * qMult); i++) {
+          const d = randDir();
+          const v = spd * 0.48;
+          spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 1.4, 0.965, 28, 6.5, cB, cA, 1);
+        }
+      }
+    } else if (type === 2 || type === 3) {
+      // 2: Golden Kamuro Willow / 3: Brocade Crown
+      const cnt = Math.floor((100 + scale * 70) * qMult);
+      const spd = 115 + scale * 80;
+      const gA = [2.5, 1.85, 0.65], gB = [1.8, 0.95, 0.22];
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = spd * (0.75 + Math.random() * 0.32);
+        spawnStar(x, y, z, d[0]*v, d[1]*v + 15, d[2]*v, 2.8 + Math.random()*1.3, 0.952, 42, 8.2, type===2 ? gA : cA, gB, 6);
+      }
+    } else if (type === 4 || type === 5) {
+      // 4: 4-Way Splitting Crossette / 5: Double-Break Cluster
+      const cnt = Math.floor((22 + scale * 14) * qMult);
+      const spd = 135 + scale * 65;
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        spawnStar(x, y, z, d[0]*spd, d[1]*spd, d[2]*spd, 0.85 + Math.random()*0.25, 0.972, 26, 9.5, cA, cB, 3);
+      }
+    } else if (type === 6 || type === 7) {
+      // 6: Triple 3D Rings / 7: Saturn Ring with Core
+      const rings = type === 6 ? 3 : 1;
+      for (let r = 0; r < rings; r++) {
+        const tiltX = (Math.random() - 0.5) * 1.4;
+        const tiltZ = (Math.random() - 0.5) * 1.4;
+        const nPts = Math.floor(42 * qMult);
+        const spd = 125 + scale * 75 + r * 18;
+        const rc = r === 1 ? cB : cA;
+        for (let i = 0; i < nPts; i++) {
+          const a = (i / nPts) * Math.PI * 2;
+          let vx = Math.cos(a) * spd, vy = 0, vz = Math.sin(a) * spd;
+          const y1 = vy * Math.cos(tiltX) - vz * Math.sin(tiltX);
+          const z1 = vy * Math.sin(tiltX) + vz * Math.cos(tiltX);
+          const x2 = vx * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+          const y2 = vx * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
+          spawnStar(x, y, z, x2, y2, z1, 1.9, 0.966, 24, 8.0, rc, cB, 0);
+        }
+      }
+      if (type === 7) {
+        for (let i = 0; i < Math.floor(55 * qMult); i++) {
+          const d = randDir();
+          const v = (58 + scale * 25);
+          spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 1.7, 0.966, 26, 7.2, cB, cA, 1);
+        }
+      }
+    } else if (type === 8) {
+      // 8: Thick-Spoked Golden Palm
+      const spokes = 9;
+      for (let s = 0; s < spokes; s++) {
+        const d = randDir();
+        for (let k = 0; k < 7; k++) {
+          const v = (85 + k * 22) * (0.9 + scale * 0.2);
+          spawnStar(x, y, z, d[0]*v, d[1]*v + 25, d[2]*v, 2.2 - k*0.08, 0.956, 46, 9.5 - k*0.5, [2.5, 1.9, 0.7], [2.0, 1.0, 0.25], 6);
+        }
+      }
+    } else if (type === 9) {
+      // 9: Asynchronous Diamond Strobe
+      const cnt = Math.floor((110 + scale * 60) * qMult);
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = (110 + scale * 75) * (0.7 + Math.random() * 0.4);
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 2.5 + Math.random()*1.0, 0.962, 26, 8.0, cA, [2.5,2.5,2.5], 1);
+      }
+    } else if (type === 10) {
+      // 10: Dragon-Egg Crackle Swarm
+      const cnt = Math.floor((95 + scale * 55) * qMult);
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = (105 + scale * 70) * (0.65 + Math.random() * 0.45);
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 1.3 + Math.random()*0.6, 0.964, 30, 7.2, cA, [2.5,2.1,1.3], 2);
+      }
+    } else if (type === 11) {
+      // 11: Swimming Fish / Screaming Comets
+      const cnt = Math.floor((48 + scale * 25) * qMult);
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = 90 + Math.random() * 65;
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 1.8 + Math.random()*0.7, 0.975, 14, 7.8, cA, cB, 4);
+      }
+    } else if (type === 12) {
+      // 12: Falling Leaves
+      const cnt = Math.floor((75 + scale * 40) * qMult);
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = 65 + Math.random() * 50;
+        spawnStar(x, y, z, d[0]*v, d[1]*v + 20, d[2]*v, 3.0 + Math.random()*1.2, 0.94, 15, 7.2, cA, cB, 5);
+      }
+    } else if (type === 13) {
+      // 13: Titanium Salute + Fresnel Shockwave Halo
+      spawnShockwave(x, y, z, 110 + scale * 90, [0.85, 0.92, 1.0]);
+      const cnt = Math.floor(80 * qMult);
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = (155 + scale * 90) * (0.5 + Math.random() * 0.6);
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 0.55 + Math.random()*0.35, 0.955, 22, 10.5, [2.6, 2.6, 2.7], [1.6, 1.9, 2.5], 2);
+      }
+    } else if (type === 14) {
+      // 14: Ghost Split-Hemisphere Shell
+      const cnt = Math.floor((115 + scale * 60) * qMult);
+      const spd = 120 + scale * 80;
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const isTop = d[1] >= 0;
+        spawnStar(x, y, z, d[0]*spd, d[1]*spd, d[2]*spd, 2.1, 0.965, 28, 7.8, isTop ? cA : cB, isTop ? cB : cA, 0);
+      }
+    } else if (type === 15 || type === 16) {
+      // 15: V-Fan Deck Mine / 16: Twin Red Mines (Rack 48 signature)
+      const cnt = Math.floor((70 + scale * 40) * qMult);
+      const mc = type === 16 ? [2.6, 0.22, 0.22] : cA;
+      for (let i = 0; i < cnt; i++) {
+        const spreadX = (Math.random() - 0.5) * 140;
+        const spreadZ = (Math.random() - 0.5) * 90;
+        const vy = 150 + Math.random() * 145;
+        spawnStar(x, PIER_DECK_Y + 5, z, spreadX, vy, spreadZ, 1.3 + Math.random()*0.6, 0.962, 58, 8.2, mc, cB, type===16 ? 2 : 0);
+      }
+    } else {
+      // 17-19: Tourbillion Spinner, Spiral Comet Burst, Finale Multi-Layer Brocade
+      const cnt = Math.floor((125 + scale * 80) * qMult);
+      const spd = 130 + scale * 95;
+      for (let i = 0; i < cnt; i++) {
+        const d = randDir();
+        const v = spd * (0.75 + Math.random() * 0.35);
+        spawnStar(x, y, z, d[0]*v, d[1]*v, d[2]*v, 2.1 + Math.random()*0.9, 0.962, 34, 8.4, cA, cB, type===17 ? 4 : (type===18 ? 1 : 6));
+      }
+      if (type === 19) spawnShockwave(x, y, z, 130, [1.0, 0.88, 0.65]);
+    }
+  }
+
+  function launchComet(stationX, zOff, apexY, vxBias, arch, palIdx, scale, playSoundNow) {
+    let slot = null;
+    for (let i = 0; i < MAX_COMETS; i++) {
+      if (!comets[i].active) { slot = comets[i]; break; }
+    }
+    if (!slot) return;
+    const pal = PALETTES[palIdx % PALETTES.length];
+    const fuse = 1.05 + Math.min(1.15, (apexY - PIER_DECK_Y) / 460);
+    const g = 105;
+    const vy = (apexY - (PIER_DECK_Y + 3) + 0.5 * g * fuse * fuse) / fuse;
+
+    slot.active = true;
+    slot.x = stationX;
+    slot.y = PIER_DECK_Y + 3.2;
+    slot.z = zOff;
+    slot.vx = vxBias;
+    slot.vy = vy;
+    slot.vz = (sRand() - 0.5) * 42;
+    slot.t = 0;
+    slot.fuse = fuse;
+    slot.archetype = arch;
+    slot.colA = pal[0];
+    slot.colB = pal[1];
+    slot.scale = scale;
+    slot.soundDone = !playSoundNow;
+
+    // Pier mortar ignition sparks (12-16 brief sparks, no giant muzzle blob!)
+    for (let k = 0; k < 14; k++) {
+      spawnSpark(
+        stationX + (Math.random() - 0.5) * 2.5,
+        PIER_DECK_Y + 3.5,
+        zOff + (Math.random() - 0.5) * 2.5,
+        (Math.random() - 0.5) * 32,
+        24 + Math.random() * 58,
+        (Math.random() - 0.5) * 32,
+        0.22 + Math.random() * 0.25,
+        1.6, 1.15, 0.45
+      );
+    }
+    if (playSoundNow) triggerLaunchThump(stationX, PIER_DECK_Y + 3, zOff);
+  }
+
+  // Deterministic 18-chapter cue generator (fires per second bucket so seeking is 100% consistent)
+  let lastCueStep = -1;
+  function processShowCues(simT, playSoundNow) {
+    const step = Math.floor(simT * 4); // 0.25s grid
+    if (step <= lastCueStep) return;
+    const startStep = Math.max(step - 16, lastCueStep + 1);
+    for (let st = startStep; st <= step; st++) {
+      const t = st * 0.25;
+      if (t < 11.5 || t > 992) continue;
+      cueSeed = (st * 2654435761) >>> 0;
+      const ch = CHAPTERS.find((c) => t >= c.s && t < c.e) || CHAPTERS[CHAPTERS.length - 1];
+
+      // Determine launch cadence & archetypes per chapter
+      let prob = 0.24;
+      let multi = 1;
+      let archPool = [0, 1, 2, 3, 6, 9];
+      let minY = 260, maxY = 560, scale = 1.0;
+
+      if (ch.id === 2) { prob = 0.34; archPool = [0, 1, 2, 13, 9]; minY = 290; maxY = 560; }
+      else if (ch.id === 3 || ch.id === 6) { prob = 0.48; archPool = [15, 11, 10, 0]; minY = 140; maxY = 320; scale = 0.78; }
+      else if (ch.id === 4 || ch.id === 13) { prob = 0.38; archPool = [4, 6, 7, 14]; minY = 310; maxY = 580; scale = 1.08; }
+      else if (ch.id === 5 || ch.id === 10) { prob = 0.44; multi = 2; archPool = [15, 11, 1, 9]; minY = 170; maxY = 460; }
+      else if (ch.id === 7) { prob = 0.42; archPool = [17, 8, 12, 3]; minY = 240; maxY = 510; }
+      else if (ch.id === 8) { prob = 0.36; archPool = [2, 3, 8, 12]; minY = 340; maxY = 620; scale = 1.18; }
+      else if (ch.id === 9) { // ★ Rack 46 Window
+        prob = 0.48; multi = 2; archPool = [0, 2, 4, 6, 9, 14]; minY = 360; maxY = 660; scale = 1.24;
+      }
+      else if (ch.id === 11) { prob = 0.55; multi = 2; archPool = [1, 2, 7, 19]; minY = 420; maxY = 700; scale = 1.32; }
+      else if (ch.id === 12 || ch.id === 14) { prob = 0.52; multi = 2; archPool = [10, 11, 15, 17]; minY = 160; maxY = 420; }
+      else if (ch.id === 15) { // ★ Rack 48 Window: Twin Red Mines & Screaming Whistles
+        prob = 0.54; multi = 2; archPool = [16, 11, 10, 13, 4]; minY = 220; maxY = 560; scale = 1.15;
+      }
+      else if (ch.id === 16) { prob = 0.62; multi = 3; archPool = [0, 4, 6, 9, 15, 18]; minY = 230; maxY = 590; scale = 1.15; }
+      else if (ch.id === 17) { prob = 0.82; multi = 4; archPool = [2, 3, 13, 19, 0, 9, 16]; minY = 260; maxY = 710; scale = 1.28; }
+      else if (ch.id === 18) { prob = (t < 991 ? 0.92 : 0.0); multi = 5; archPool = [13, 19, 2, 3, 9]; minY = 310; maxY = 740; scale = 1.38; }
+
+      if (sRand() < prob) {
+        const shots = 1 + Math.floor(sRand() * multi);
+        for (let k = 0; k < shots; k++) {
+          const station = mortarStations[Math.floor(sRand() * mortarStations.length)];
+          const arch = archPool[Math.floor(sRand() * archPool.length)];
+          const pal = (ch.id === 15 && arch === 16) ? 7 : (ch.id === 12 ? 3 : Math.floor(sRand() * PALETTES.length));
+          const apexY = minY + sRand() * (maxY - minY);
+          const vxBias = (sRand() - 0.5) * 90;
+          const zOff = (sRand() - 0.5) * 18;
+          if (arch === 15 || arch === 16) {
+            // Instant deck mine straight off the pier
+            detonateShell(station, PIER_DECK_Y + 6, zOff, arch, PALETTES[pal][0], PALETTES[pal][1], scale, playSoundNow);
+          } else {
+            launchComet(station, zOff, apexY, vxBias, arch, pal, scale, playSoundNow);
+          }
+        }
+      }
+    }
+    lastCueStep = step;
+  }
+
+  function clearParticles() {
+    sActive.fill(0);
+    spActive.fill(0);
+    smActive.fill(0);
+    for (let i = 0; i < MAX_COMETS; i++) comets[i].active = false;
+    for (let i = 0; i < shockPool.length; i++) shockPool[i].mesh.visible = false;
+    activeBursts.length = 0;
+    sSize.fill(0);
+    smSize.fill(0);
+    rPos.fill(0);
+    starSizeAttr.needsUpdate = true;
+    ribPosAttr.needsUpdate = true;
+    smSizeAttr.needsUpdate = true;
+  }
+
+  // Instant fast-forward seeking (simulates 4.0s lead-in cleanly with zero ghost trails)
+  function seekTo(targetSec) {
+    const t = Math.max(0, Math.min(SHOW_DUR, targetSec));
+    clearParticles();
+    cancelAudioTimers();
+    state.simTime = Math.max(0, t - 4.0);
+    lastCueStep = Math.floor(state.simTime * 4) - 1;
+    const steps = Math.round((t - state.simTime) / 0.05);
+    for (let i = 0; i < steps; i++) {
+      state.simTime += 0.05;
+      processShowCues(state.simTime, false);
+      stepSimulation(0.05, false);
+    }
+    state.simTime = t;
+    syncByoaAudio();
+    updateUI();
+  }
+
+  // =========================================================================
+  // 10. SIMULATION STEPPER (EKMAN WIND, ZERO-NAN QUAD RIBBONS, IRIS DAMPING)
+  // =========================================================================
+  const camRight = new THREE.Vector3();
+  const camPosV = new THREE.Vector3();
+
+  function stepSimulation(dt, playSoundNow) {
+    // Wind vector (mph -> ft/s; 1 mph = 1.4667 ft/s)
+    // Compass bearing: 0°=N (-Z), 90°=E (+X), 180°=S (+Z), 270°=W (-X)
+    const wRad = (state.windDirDeg * Math.PI) / 180;
+    const wFtS = state.windSpeed * 1.4667;
+    const wBaseX = Math.sin(wRad) * wFtS;
+    const wBaseZ = -Math.cos(wRad) * wFtS;
+    // Upper altitude Ekman veer (+15° clockwise, 1.35x speed)
+    const wUpRad = wRad + (15 * Math.PI) / 180;
+    const wUpX = Math.sin(wUpRad) * wFtS * 1.35;
+    const wUpZ = -Math.cos(wUpRad) * wFtS * 1.35;
+
+    // 1. Update Rising Comets
+    activeCometCount = 0;
+    for (let i = 0; i < MAX_COMETS; i++) {
+      const c = comets[i];
+      const i3 = i * 3;
+      if (!c.active) { cmPos[i3 + 1] = -9999; continue; }
+      c.t += dt;
+      c.vy -= 105 * dt;
+      c.x += (c.vx + wBaseX * 0.35) * dt;
+      c.y += c.vy * dt;
+      c.z += (c.vz + wBaseZ * 0.35) * dt;
+      cmPos[i3] = c.x; cmPos[i3 + 1] = c.y; cmPos[i3 + 2] = c.z;
+      cmCol[i3] = 2.0; cmCol[i3 + 1] = 1.45; cmCol[i3 + 2] = 0.65;
+      activeCometCount++;
+      // Comet golden tail spark
+      if (Math.random() < 0.72) {
+        spawnSpark(c.x, c.y, c.z, (Math.random() - 0.5) * 14, -18 - Math.random() * 14, (Math.random() - 0.5) * 14, 0.32, 1.6, 1.05, 0.38);
+      }
+      if (c.t >= c.fuse) {
+        c.active = false;
+        cmPos[i3 + 1] = -9999;
+        detonateShell(c.x, c.y, c.z, c.archetype, c.colA, c.colB, c.scale, playSoundNow && !c.soundDone);
+      }
+    }
+    cmPosAttr.needsUpdate = true;
+    cmColAttr.needsUpdate = true;
+
+    // 2. Update Stars & Build Camera-Facing Tapered Quad Ribbons
+    camPosV.copy(camera.position);
+    activeStarCount = 0;
+    activeRibbonCount = 0;
+    let totalLightEnergy = 0;
+
+    for (let i = 0; i < MAX_STARS; i++) {
+      const i3 = i * 3;
+      const rOff = i * 18;
+      if (!sActive[i]) {
+        sSize[i] = 0;
+        rPos[rOff] = rPos[rOff+1] = rPos[rOff+2] = 0;
+        rPos[rOff+3] = rPos[rOff+4] = rPos[rOff+5] = 0;
+        rPos[rOff+6] = rPos[rOff+7] = rPos[rOff+8] = 0;
+        rPos[rOff+9] = rPos[rOff+10] = rPos[rOff+11] = 0;
+        rPos[rOff+12] = rPos[rOff+13] = rPos[rOff+14] = 0;
+        rPos[rOff+15] = rPos[rOff+16] = rPos[rOff+17] = 0;
+        continue;
+      }
+
+      sAge[i] += dt;
+      const life = sLife[i];
+      const f = sAge[i] / life;
+      if (f >= 1.0 || sPos[i3 + 1] < 2.0) {
+        // Crossette 4-way split on death
+        if (sKind[i] === 3 && f >= 1.0) {
+          const px = sPos[i3], py = sPos[i3 + 1], pz = sPos[i3 + 2];
+          const dirs = [[1,0.3,0],[-1,0.3,0],[0,0.3,1],[0,0.3,-1]];
+          for (let d = 0; d < 4; d++) {
+            spawnStar(px, py, pz, dirs[d][0]*82, dirs[d][1]*82, dirs[d][2]*82, 0.95, 0.96, 30, 6.2,
+              [sColB[i3], sColB[i3+1], sColB[i3+2]], [sColA[i3], sColA[i3+1], sColA[i3+2]], 0);
+          }
+        }
+        // Crackle burst on death
+        if (sKind[i] === 2 && f >= 1.0) {
+          const px = sPos[i3], py = sPos[i3 + 1], pz = sPos[i3 + 2];
+          for (let k = 0; k < 4; k++) {
+            spawnSpark(px, py, pz, (Math.random()-0.5)*75, (Math.random()-0.5)*75, (Math.random()-0.5)*75, 0.22, 2.3, 2.1, 1.5);
+          }
+        }
+        sActive[i] = 0;
+        sSize[i] = 0;
+        continue;
+      }
+
+      activeStarCount++;
+      const dragPow = Math.pow(sDrag[i], dt * 60);
+      const isUp = sPos[i3 + 1] >= 140;
+      const wx = isUp ? wUpX : wBaseX * 0.55;
+      const wz = isUp ? wUpZ : wBaseZ * 0.55;
+
+      // Save previous position for volumetric ribbon
+      const prevX = sPos[i3], prevY = sPos[i3 + 1], prevZ = sPos[i3 + 2];
+      sPrev[i3] = prevX; sPrev[i3 + 1] = prevY; sPrev[i3 + 2] = prevZ;
+
+      let vx = sVel[i3] * dragPow;
+      let vy = sVel[i3 + 1] * dragPow - sGrav[i] * dt;
+      let vz = sVel[i3 + 2] * dragPow;
+
+      // Swimming fish wiggle / falling leaf flutter
+      if (sKind[i] === 4) {
+        const w = Math.sin(sAge[i] * 26 + sSeed[i]) * 55 * dt;
+        vx += w; vz -= w * 0.7;
+      } else if (sKind[i] === 5) {
+        vx += Math.sin(sAge[i] * 6 + sSeed[i]) * 24 * dt;
+        vz += Math.cos(sAge[i] * 5 + sSeed[i]) * 24 * dt;
+      }
+
+      sVel[i3] = vx; sVel[i3 + 1] = vy; sVel[i3 + 2] = vz;
+      const nx = prevX + (vx + wx * 0.5) * dt;
+      const ny = prevY + vy * dt;
+      const nz = prevZ + (vz + wz * 0.5) * dt;
+      sPos[i3] = nx; sPos[i3 + 1] = ny; sPos[i3 + 2] = nz;
+
+      // Mid-burn color transition & strobe/fade modulation
+      const mixT = Math.min(1, Math.max(0, (f - 0.25) / 0.55));
+      let fade = Math.pow(1.0 - f, 0.75);
+      if (sKind[i] === 1 && f > 0.22) {
+        fade *= (Math.sin(sAge[i] * 38 + sSeed[i]) > 0.1) ? 1.15 : 0.08;
+      }
+      const cr = (sColA[i3]     * (1 - mixT) + sColB[i3]     * mixT) * fade;
+      const cg = (sColA[i3 + 1] * (1 - mixT) + sColB[i3 + 1] * mixT) * fade;
+      const cb = (sColA[i3 + 2] * (1 - mixT) + sColB[i3 + 2] * mixT) * fade;
+      sColOut[i3] = cr; sColOut[i3 + 1] = cg; sColOut[i3 + 2] = cb;
+
+      // Build camera-facing tapered quad ribbon from stretched trail segment (zero-NaN cross)
+      const tailScale = (sKind[i] === 6) ? 0.14 : 0.075;
+      const tx = nx - vx * tailScale;
+      const ty = ny - vy * tailScale;
+      const tz = nz - vz * tailScale;
+      const dx = nx - tx, dy = ny - ty, dz = nz - tz;
+      const segLen2 = dx*dx + dy*dy + dz*dz;
+      if (segLen2 > 0.4) {
+        const vxC = camPosV.x - nx, vyC = camPosV.y - ny, vzC = camPosV.z - nz;
+        let sx = dy * vzC - dz * vyC;
+        let sy = dz * vxC - dx * vzC;
+        let sz = dx * vyC - dy * vxC;
+        const sl = Math.sqrt(sx*sx + sy*sy + sz*sz);
+        if (sl > 1e-4) {
+          const halfW = (sKind[i] === 6 ? 1.45 : 1.05) * (1.0 - f * 0.5) / sl;
+          sx *= halfW; sy *= halfW; sz *= halfW;
+
+          // 2 triangles forming tapered quad (head wide -> tail pinpoint)
+          rPos[rOff]    = nx - sx; rPos[rOff+1]  = ny - sy; rPos[rOff+2]  = nz - sz;
+          rPos[rOff+3]  = nx + sx; rPos[rOff+4]  = ny + sy; rPos[rOff+5]  = nz + sz;
+          rPos[rOff+6]  = tx;      rPos[rOff+7]  = ty;      rPos[rOff+8]  = tz;
+
+          rPos[rOff+9]  = nx + sx; rPos[rOff+10] = ny + sy; rPos[rOff+11] = nz + sz;
+          rPos[rOff+12] = tx + sx*0.12; rPos[rOff+13] = ty + sy*0.12; rPos[rOff+14] = tz + sz*0.12;
+          rPos[rOff+15] = tx;      rPos[rOff+16] = ty;      rPos[rOff+17] = tz;
+
+          const hr = Math.min(1.8, cr * 0.72), hg = Math.min(1.8, cg * 0.72), hb = Math.min(1.8, cb * 0.72);
+          // Warm blackbody-cooled tail
+          const tr = hr * 0.25, tg = hg * 0.14, tb = hb * 0.06;
+          rCol[rOff]=hr; rCol[rOff+1]=hg; rCol[rOff+2]=hb;
+          rCol[rOff+3]=hr; rCol[rOff+4]=hg; rCol[rOff+5]=hb;
+          rCol[rOff+6]=tr; rCol[rOff+7]=tg; rCol[rOff+8]=tb;
+          rCol[rOff+9]=hr; rCol[rOff+10]=hg; rCol[rOff+11]=hb;
+          rCol[rOff+12]=tr; rCol[rOff+13]=tg; rCol[rOff+14]=tb;
+          rCol[rOff+15]=tr; rCol[rOff+16]=tg; rCol[rOff+17]=tb;
+          activeRibbonCount++;
+        }
+      }
+    }
+    starPosAttr.needsUpdate = true;
+    starColAttr.needsUpdate = true;
+    starSizeAttr.needsUpdate = true;
+    ribPosAttr.needsUpdate = true;
+    ribColAttr.needsUpdate = true;
+
+    // 3. Update Micro-Sparks
+    for (let i = 0; i < MAX_SPARKS; i++) {
+      const i3 = i * 3;
+      if (!spActive[i]) { spPos[i3 + 1] = -9999; continue; }
+      spAge[i] += dt;
+      if (spAge[i] >= spLife[i]) { spActive[i] = 0; spPos[i3 + 1] = -9999; continue; }
+      spVel[i3] *= 0.96; spVel[i3 + 1] = spVel[i3 + 1] * 0.96 - 48 * dt; spVel[i3 + 2] *= 0.96;
+      spPos[i3] += spVel[i3] * dt; spPos[i3 + 1] += spVel[i3 + 1] * dt; spPos[i3 + 2] += spVel[i3 + 2] * dt;
+    }
+    spPosAttr.needsUpdate = true;
+    spColAttr.needsUpdate = true;
+
+    // 4. Update Volumetric Smoke (Dual-Layer Ekman Shear)
+    activeSmokeCount = 0;
+    for (let i = 0; i < MAX_SMOKE; i++) {
+      const i3 = i * 3;
+      if (!smActive[i]) { smSize[i] = 0; continue; }
+      smAge[i] += dt;
+      const f = smAge[i] / smLife[i];
+      if (f >= 1.0) { smActive[i] = 0; smSize[i] = 0; continue; }
+      activeSmokeCount++;
+      const isUp = smPos[i3 + 1] >= 140;
+      smPos[i3]     += (smVel[i3] + (isUp ? wUpX : wBaseX * 0.55)) * dt;
+      smPos[i3 + 1] += smVel[i3 + 1] * dt;
+      smPos[i3 + 2] += (smVel[i3 + 2] + (isUp ? wUpZ : wBaseZ * 0.55)) * dt;
+      smSize[i] += dt * 16;
+      const alpha = Math.sin(Math.min(1, f) * Math.PI);
+      smCol[i3] = alpha; smCol[i3 + 1] = alpha; smCol[i3 + 2] = alpha;
+    }
+    smPosAttr.needsUpdate = true;
+    smSizeAttr.needsUpdate = true;
+    smColAttr.needsUpdate = true;
+
+    // 5. Update Shockwave Halos
+    for (let i = 0; i < shockPool.length; i++) {
+      const s = shockPool[i];
+      if (!s.mesh.visible) continue;
+      s.age += dt;
+      const f = s.age / s.life;
+      if (f >= 1.0) { s.mesh.visible = false; continue; }
+      s.mesh.scale.setScalar(8 + Math.pow(f, 0.58) * s.maxR);
+      s.mat.uniforms.uAlpha.value = (1.0 - f) * (1.0 - f) * 0.65;
+    }
+
+    // 6. Update 16-Light Lumen GI Uniforms & Real-Time Iris Auto-Exposure Damping
+    for (let i = activeBursts.length - 1; i >= 0; i--) {
+      const b = activeBursts[i];
+      b.age += dt;
+      if (b.age >= b.life) activeBursts.splice(i, 1);
+    }
+    activeBursts.sort((a, b) => (b.inten * (1 - b.age / b.life)) - (a.inten * (1 - a.age / a.life)));
+
+    for (let i = 0; i < MAX_LIGHTS; i++) {
+      if (i < activeBursts.length) {
+        const b = activeBursts[i];
+        const env = Math.pow(1.0 - b.age / b.life, 1.35);
+        const curInt = b.inten * env;
+        uBurstPosRad[i].set(b.x, b.y, b.z, b.r);
+        uBurstColInt[i].set(b.c[0], b.c[1], b.c[2], curInt);
+        totalLightEnergy += curInt;
+        if (i < 4) {
+          dynLights[i].position.set(b.x, b.y, b.z);
+          dynLights[i].color.setRGB(Math.min(1, b.c[0]), Math.min(1, b.c[1]), Math.min(1, b.c[2]));
+          dynLights[i].intensity = curInt * 28000;
+        }
+      } else {
+        uBurstPosRad[i].set(0, -9999, 0, 1);
+        uBurstColInt[i].set(0, 0, 0, 0);
+        if (i < 4) dynLights[i].intensity = 0;
+      }
+    }
+
+    // Smooth iris auto-exposure damping during intense finale salvos
+    const targetIris = 1.0 / (1.0 + Math.max(0, totalLightEnergy - 2.6) * 0.055);
+    state.irisExposure += (Math.max(0.74, targetIris) - state.irisExposure) * Math.min(1, dt * 4.5);
+    filmPass.uniforms.uAutoExp.value = state.irisExposure;
+  }
+
+  // =========================================================================
+  // 11. 3D SPATIALIZED WEB AUDIO + 9-TRACK HOLIDAY PA + BYOA FILE SYNC
+  // =========================================================================
+  let audioCtx = null;
+  let masterGain = null, musicGain = null, sfxGain = null, paPanner = null;
+  let analyser = null, eqData = null, mediaDest = null;
+  let surfNode = null;
+  let byoaEl = null, byoaSrc = null;
+  let pendingTimers = new Set();
+  let lastNoteIdx = -1;
+  let finaleCheerFired = false;
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -12;
+    comp.ratio.value = 6;
+    comp.connect(audioCtx.destination);
+
+    mediaDest = audioCtx.createMediaStreamDestination();
+    comp.connect(mediaDest);
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.92;
+    masterGain.connect(comp);
+
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    eqData = new Uint8Array(analyser.frequencyBinCount);
+    masterGain.connect(analyser);
+
+    // Spatialized Pier PA Speaker Bus positioned near pier base/plaza
+    paPanner = audioCtx.createPanner();
+    paPanner.panningModel = 'HRTF';
+    paPanner.distanceModel = 'inverse';
+    paPanner.refDistance = 520;
+    paPanner.maxDistance = 8000;
+    paPanner.rolloffFactor = 0.45;
+    paPanner.positionX.value = -120;
+    paPanner.positionY.value = 34;
+    paPanner.positionZ.value = 0;
+
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = state.musicVol;
+    musicGain.connect(paPanner);
+    paPanner.connect(masterGain);
+
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = state.sfxVol;
+    sfxGain.connect(masterGain);
+
+    // Gentle Pacific surf ambience
+    const bufLen = audioCtx.sampleRate * 3;
+    const nBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+    const ch0 = nBuf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const w = Math.random() * 2 - 1;
+      ch0[i] = (lastOut + 0.025 * w) / 1.025;
+      lastOut = ch0[i];
+      ch0[i] *= 1.8;
+    }
+    surfNode = audioCtx.createBufferSource();
+    surfNode.buffer = nBuf;
+    surfNode.loop = true;
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 340;
+    const surfG = audioCtx.createGain();
+    surfG.gain.value = 0.14;
+    surfNode.connect(lp); lp.connect(surfG); surfG.connect(sfxGain);
+    surfNode.start();
+  }
+
+  function cancelAudioTimers() {
+    pendingTimers.forEach((id) => clearTimeout(id));
+    pendingTimers.clear();
+  }
+
+  function updateAudioListener() {
+    if (!audioCtx || !state.audioEnabled) return;
+    const l = audioCtx.listener;
+    if (l.positionX) {
+      l.positionX.value = camera.position.x;
+      l.positionY.value = camera.position.y;
+      l.positionZ.value = camera.position.z;
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      l.forwardX.value = fwd.x; l.forwardY.value = fwd.y; l.forwardZ.value = fwd.z;
+      l.upX.value = up.x; l.upY.value = up.y; l.upZ.value = up.z;
+    }
+  }
+
+  function make3DPanner(x, y, z) {
+    const p = audioCtx.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = 360;
+    p.maxDistance = 9000;
+    p.rolloffFactor = 0.75;
+    p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
+    p.connect(sfxGain);
+    return p;
+  }
+
+  function triggerLaunchThump(x, y, z) {
+    if (!audioCtx || !state.audioEnabled || !state.playing || state.speed > 2) return;
+    const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
+    const delayMs = Math.min(2500, (dist / 1125) * 1000);
+    const tid = setTimeout(() => {
+      pendingTimers.delete(tid);
+      if (!audioCtx || !state.audioEnabled || !state.playing) return;
+      const now = audioCtx.currentTime;
+      const pan = make3DPanner(x, y, z);
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.14);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g); g.connect(pan);
+      osc.start(now); osc.stop(now + 0.18);
+    }, delayMs);
+    pendingTimers.add(tid);
+  }
+
+  function triggerPyroSound(x, y, z, arch, scale) {
+    if (!audioCtx || !state.audioEnabled || !state.playing || state.speed > 2) return;
+    const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
+    const delayMs = Math.min(3200, (dist / 1125) * 1000);
+    const tid = setTimeout(() => {
+      pendingTimers.delete(tid);
+      if (!audioCtx || !state.audioEnabled || !state.playing) return;
+      const now = audioCtx.currentTime;
+      const pan = make3DPanner(x, y, z);
+      const isSalute = (arch % 20 === 13);
+      const isWhistle = (arch % 20 === 11);
+
+      // Filtered noise burst for realistic mortar boom
+      const dur = isSalute ? 0.55 : 0.85;
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * (isSalute ? 0.12 : 0.24)));
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(isSalute ? 900 : 440, now);
+      flt.frequency.exponentialRampToValueAtTime(65, now + dur);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(Math.min(0.65, 0.34 * scale * (isSalute ? 1.45 : 1.0)), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(pan);
+      src.start(now);
+
+      // Optional screaming whistle harmonic
+      if (isWhistle) {
+        const wOsc = audioCtx.createOscillator();
+        const wG = audioCtx.createGain();
+        wOsc.type = 'sine';
+        wOsc.frequency.setValueAtTime(2400 + Math.random() * 600, now);
+        wOsc.frequency.exponentialRampToValueAtTime(980, now + 0.45);
+        wG.gain.setValueAtTime(0.08, now);
+        wG.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        wOsc.connect(wG); wG.connect(pan);
+        wOsc.start(now); wOsc.stop(now + 0.5);
+      }
+    }, delayMs);
+    pendingTimers.add(tid);
+  }
+
+  function stepBuiltInSoundtrack(simT) {
+    if (!audioCtx || !state.audioEnabled || !state.playing || state.byoaUrl) return;
+    // Automatically mute synthesized soundtrack at 4x speed
+    if (state.speed >= 4) return;
+    const tr = TRACKS.find((k) => simT >= k.s && simT < k.e) || TRACKS[TRACKS.length - 1];
+    const beatDur = 60 / tr.bpm;
+    const stepDur = beatDur * 0.5;
+    const noteIdx = Math.floor((simT - tr.s) / stepDur);
+    if (noteIdx === lastNoteIdx || noteIdx < 0) return;
+    lastNoteIdx = noteIdx;
+
+    const midi = tr.notes[noteIdx % tr.notes.length];
+    const now = audioCtx.currentTime;
+    if (midi > 0) {
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const osc = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = tr.wave;
+      osc.frequency.setValueAtTime(freq, now);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1950, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + stepDur * 0.92);
+      osc.connect(flt); flt.connect(g); g.connect(musicGain);
+      osc.start(now); osc.stop(now + stepDur);
+    }
+    if (noteIdx % 2 === 0) {
+      const bMidi = tr.bass[Math.floor(noteIdx / 2) % tr.bass.length];
+      const bFreq = 440 * Math.pow(2, (bMidi - 69) / 12);
+      const bOsc = audioCtx.createOscillator();
+      const bG = audioCtx.createGain();
+      bOsc.type = 'triangle';
+      bOsc.frequency.setValueAtTime(bFreq, now);
+      bG.gain.setValueAtTime(0.10, now);
+      bG.gain.exponentialRampToValueAtTime(0.001, now + stepDur * 1.8);
+      bOsc.connect(bG); bG.connect(musicGain);
+      bOsc.start(now); bOsc.stop(now + stepDur * 1.85);
+    }
+
+    // Grand Finale crowd cheer at 16:25 (985s)
+    if (simT >= 985 && simT < 996 && !finaleCheerFired) {
+      finaleCheerFired = true;
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 6, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const env = Math.sin((i / d.length) * Math.PI);
+        d[i] = (Math.random() * 2 - 1) * env * 0.4;
+      }
+      const s = audioCtx.createBufferSource();
+      s.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.8;
+      const g = audioCtx.createGain(); g.gain.value = 0.25;
+      s.connect(bp); bp.connect(g); g.connect(sfxGain);
+      s.start(now);
+    }
+    if (simT < 980) finaleCheerFired = false;
+  }
+
+  function syncByoaAudio() {
+    if (!byoaEl || !state.byoaUrl) return;
+    const target = Math.max(0, state.simTime + state.audioOffset);
+    if (Math.abs(byoaEl.currentTime - target) > 0.28) {
+      byoaEl.currentTime = Math.min(byoaEl.duration || target, target);
+    }
+    byoaEl.playbackRate = state.speed;
+    if (state.playing && state.audioEnabled) {
+      byoaEl.play().catch(() => {});
+    } else {
+      byoaEl.pause();
+    }
+  }
+
+  function enableAudio() {
+    initAudio();
+    state.audioEnabled = true;
+    document.getElementById('audio-btn').textContent = '🔊';
+    document.getElementById('audio-toast').classList.add('hidden');
+    syncByoaAudio();
+  }
+
+  function toggleAudio() {
+    if (!state.audioEnabled) {
+      enableAudio();
+    } else {
+      state.audioEnabled = false;
+      document.getElementById('audio-btn').textContent = '🔇';
+      cancelAudioTimers();
+      if (byoaEl) byoaEl.pause();
+      if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAudioTimers();
+      if (byoaEl) byoaEl.pause();
+      if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+    } else if (state.audioEnabled && state.playing) {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      syncByoaAudio();
+    }
+  });
+
+  // =========================================================================
+  // 12. 8 CINEMATIC CAMERAS, SMOOTH TRANSITIONS & FREE-FLY (KEYBOARD + TOUCH)
+  // =========================================================================
+  let camTrans = null;
+  const flyKeys = {};
+  const touchJoy = { x: 0, y: 0, up: false, dn: false };
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+  function getCameraPose(idx, t) {
+    if (idx === 0) {
+      // Smooth Catmull-Rom-inspired coastal fly-through
+      const a = t * 0.042;
+      return {
+        pos: new THREE.Vector3(140 - Math.sin(a) * 680, 62 + Math.sin(a * 1.4) * 58, -560 * Math.cos(a * 0.72) - 120),
+        tgt: new THREE.Vector3(-540, 210 + Math.sin(a * 0.9) * 45, 0)
+      };
+    }
+    if (idx === 1) return { pos: new THREE.Vector3(185, 22, -520), tgt: new THREE.Vector3(-560, 235, 0) }; // North Beach Hero
+    if (idx === 2) return { pos: new THREE.Vector3(-45, 42, -52), tgt: new THREE.Vector3(-760, 220, 0) }; // Pier Deck Low
+    if (idx === 3) {
+      const a = t * 0.16;
+      return { pos: new THREE.Vector3(-928 + Math.cos(a) * 390, 96, Math.sin(a) * 390), tgt: new THREE.Vector3(-740, 220, 0) };
+    }
+    if (idx === 4) return { pos: new THREE.Vector3(-280, 14, -185), tgt: new THREE.Vector3(-640, 195, 0) }; // Low Surf & Pilings
+    if (idx === 5) return { pos: new THREE.Vector3(-460, 860, -760), tgt: new THREE.Vector3(-520, 240, 0) }; // Sky Canopy
+    if (idx === 6) return { pos: new THREE.Vector3(-280, 2250, -320), tgt: new THREE.Vector3(-420, 0, 0) }; // Satellite Aerial
+    return { pos: camera.position.clone(), tgt: controls.target.clone() }; // Free Fly
+  }
+
+  function setCamera(idx, immediate = false) {
+    state.camIdx = idx;
+    state.userOrbited = false;
+    document.getElementById('resume-auto-btn').classList.remove('show');
+    document.querySelectorAll('.cam-pill').forEach((b, i) => b.classList.toggle('active', i === idx));
+    updateTouchFlyVis();
+
+    if (idx === 7) return;
+    const pose = getCameraPose(idx, state.simTime);
+    if (immediate) {
+      camera.position.copy(pose.pos);
+      controls.target.copy(pose.tgt);
+      camTrans = null;
+    } else {
+      camTrans = {
+        t: 0, dur: 0.65,
+        p0: camera.position.clone(), p1: pose.pos,
+        t0: controls.target.clone(), t1: pose.tgt
+      };
+    }
+  }
+
+  function updateTouchFlyVis() {
+    const show = (state.camIdx === 7) && (isTouchDevice || state.touchFlyForce);
+    document.getElementById('touch-fly').classList.toggle('show', show);
+  }
+
+  // =========================================================================
+  // 13. VIDEO CLIP EXPORT (MediaRecorder) & PNG SNAPSHOT & DEEP LINKS
+  // =========================================================================
+  let recorder = null, recChunks = [], recStart = 0, recInt = null;
+  function toggleRecording() {
+    const btn = document.getElementById('rec-btn');
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop();
+      clearInterval(recInt);
+      btn.classList.remove('recording');
+      btn.innerHTML = '● <span class="hide-xs">Rec</span>';
+      return;
+    }
+    if (!renderer.domElement.captureStream || typeof MediaRecorder === 'undefined') {
+      showToast('MediaRecorder not supported in this browser');
+      return;
+    }
+    try {
+      const vStream = renderer.domElement.captureStream(60);
+      const tracks = [...vStream.getVideoTracks()];
+      if (mediaDest && state.audioEnabled) {
+        tracks.push(...mediaDest.stream.getAudioTracks());
+      }
+      const combined = new MediaStream(tracks);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus'
+                 : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4');
+      recChunks = [];
+      recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 10000000 });
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+      recorder.onstop = () => {
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recChunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mb2026_clip_${formatTime(state.simTime).replace(':', '-')}.${ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('60fps clip downloaded!');
+      };
+      recorder.start();
+      recStart = Date.now();
+      btn.classList.add('recording');
+      recInt = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart) / 1000);
+        btn.textContent = `■ ${s}s`;
+      }, 250);
+      showToast('Recording 60fps clip...');
+    } catch (e) {
+      showToast('Recording error: ' + e.message);
+    }
+  }
+
+  function takeSnapshot() {
+    composer.render();
+    const url = renderer.domElement.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mb2026_${formatTime(state.simTime).replace(':', '-')}.png`;
+    a.click();
+    showToast('Clean PNG snapshot saved');
+  }
+
+  function copyShareLink() {
+    const hash = `#t=${Math.floor(state.simTime)}&cam=${state.camIdx}`;
+    window.history.replaceState(null, '', hash);
+    const full = window.location.href;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(full).then(() => showToast(`Copied link (${formatTime(state.simTime)})`)).catch(() => showToast(hash));
+    } else {
+      showToast(`Link updated: ${hash}`);
+    }
+  }
+
+  // =========================================================================
+  // 14. UI WIRING & HELPERS
+  // =========================================================================
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('mini-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // Build camera pills
+  const camStrip = document.getElementById('cam-strip');
+  CAMERAS.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.className = 'cam-pill' + (idx === state.camIdx ? ' active' : '');
+    b.textContent = c.name;
+    b.onclick = () => setCamera(idx);
+    camStrip.appendChild(b);
+  });
+
+  // Build color-coded scrub track & 18-chapter drawer
+  const scrubTrack = document.getElementById('scrub-track');
+  const chDrawer = document.getElementById('chapters-drawer');
+  CHAPTERS.forEach((c) => {
+    const seg = document.createElement('div');
+    seg.className = 'scrub-seg';
+    seg.style.width = `${((c.e - c.s) / SHOW_DUR) * 100}%`;
+    seg.style.background = c.col;
+    scrubTrack.appendChild(seg);
+
+    const row = document.createElement('button');
+    row.className = 'ch-row';
+    row.dataset.id = c.id;
+    row.innerHTML = `<span class="ch-dot" style="background:${c.col}"></span><span class="ch-time">${formatTime(c.s)}</span><span class="ch-name">${c.name}</span>`;
+    row.onclick = () => { seekTo(c.s); chDrawer.classList.remove('open'); };
+    chDrawer.appendChild(row);
+  });
+
+  function updateUI() {
+    const t = state.simTime;
+    document.getElementById('time-readout').innerHTML = `${formatTime(t)} <span>/ 16:45</span>`;
+    document.getElementById('scrub-head').style.left = `${(t / SHOW_DUR) * 100}%`;
+    document.getElementById('yt-link').href = `https://youtu.be/OyOo3E-z1fY?t=${Math.floor(t)}`;
+    document.getElementById('play-btn').textContent = state.playing ? '⏸' : '▶';
+
+    const ch = CHAPTERS.find((c) => t >= c.s && t < c.e) || CHAPTERS[CHAPTERS.length - 1];
+    const tr = TRACKS.find((k) => t >= k.s && t < k.e) || TRACKS[TRACKS.length - 1];
+    const songLbl = state.byoaName ? state.byoaName : tr.title;
+    document.getElementById('np-text').textContent = `♪ ${songLbl} • Ch ${ch.id}/18`;
+
+    const rTag = document.getElementById('rack-tag');
+    if (ch.rack) { rTag.textContent = ch.rack; rTag.classList.add('show'); }
+    else rTag.classList.remove('show');
+
+    chDrawer.querySelectorAll('.ch-row').forEach((r) => r.classList.toggle('active', Number(r.dataset.id) === ch.id));
+  }
+
+  // Timeline scrubbing
+  const scrubWrap = document.getElementById('scrub-wrap');
+  let scrubbing = false;
+  function scrubFromEvent(e) {
+    const rect = scrubWrap.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const f = Math.max(0, Math.min(1, x / rect.width));
+    seekTo(f * SHOW_DUR);
+  }
+  scrubWrap.addEventListener('pointerdown', (e) => { scrubbing = true; scrubWrap.setPointerCapture(e.pointerId); scrubFromEvent(e); });
+  scrubWrap.addEventListener('pointermove', (e) => { if (scrubbing) scrubFromEvent(e); });
+  scrubWrap.addEventListener('pointerup', () => { scrubbing = false; });
+
+  // Buttons
+  document.getElementById('play-btn').onclick = () => {
+    state.playing = !state.playing;
+    if (!state.playing) cancelAudioTimers();
+    syncByoaAudio();
+    updateUI();
+  };
+  const speeds = [0.5, 1, 2, 4];
+  document.getElementById('spd-btn').onclick = () => {
+    const next = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+    state.speed = next;
+    document.getElementById('spd-btn').textContent = `${next}x`;
+    syncByoaAudio();
+  };
+  document.getElementById('racks-btn').onclick = (e) => {
+    e.stopPropagation();
+    document.getElementById('racks-dd').classList.toggle('open');
+    chDrawer.classList.remove('open');
+  };
+  document.querySelectorAll('#racks-dd .dd-item').forEach((b) => {
+    b.onclick = () => {
+      seekTo(Number(b.dataset.seek));
+      document.getElementById('racks-dd').classList.remove('open');
+    };
+  });
+  document.getElementById('ch-btn').onclick = () => {
+    chDrawer.classList.toggle('open');
+    document.getElementById('racks-dd').classList.remove('open');
+  };
+  document.getElementById('tune-btn').onclick = () => document.getElementById('tune-drawer').classList.toggle('open');
+  document.getElementById('tune-close').onclick = () => document.getElementById('tune-drawer').classList.remove('open');
+  document.getElementById('audio-btn').onclick = toggleAudio;
+  document.getElementById('audio-toast').onclick = enableAudio;
+  document.getElementById('rec-btn').onclick = toggleRecording;
+  document.getElementById('snap-btn').onclick = takeSnapshot;
+  document.getElementById('share-btn').onclick = copyShareLink;
+  document.getElementById('cine-btn').onclick = () => document.body.classList.toggle('cinema-mode');
+  document.getElementById('cinema-exit').onclick = () => document.body.classList.remove('cinema-mode');
+  document.getElementById('resume-auto-btn').onclick = () => {
+    state.userOrbited = false;
+    document.getElementById('resume-auto-btn').classList.remove('show');
+  };
+
+  window.addEventListener('click', (e) => {
+    if (!e.target.closest('#racks-btn') && !e.target.closest('#racks-dd')) {
+      document.getElementById('racks-dd').classList.remove('open');
+    }
+  });
+
+  // Tune Sliders & Controls
+  document.getElementById('sl-wref').oninput = (e) => {
+    state.waterRef = e.target.value / 100;
+    oceanUniforms.uRefScale.value = state.waterRef;
+    document.getElementById('v-wref').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('sl-wchop').oninput = (e) => {
+    state.waterChop = e.target.value / 100;
+    oceanUniforms.uChop.value = state.waterChop;
+    document.getElementById('v-wchop').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('sl-pglow').oninput = (e) => {
+    state.pierGlow = e.target.value / 100;
+    applyPierGlowUI();
+    document.getElementById('v-pglow').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('sl-wspd').oninput = (e) => {
+    state.windSpeed = parseFloat(e.target.value);
+    document.getElementById('v-wspd').textContent = `${state.windSpeed} mph`;
+  };
+  document.getElementById('sl-wdir').oninput = (e) => {
+    state.windDirDeg = parseInt(e.target.value, 10);
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const card = dirs[Math.round(state.windDirDeg / 45) % 8];
+    document.getElementById('v-wdir').textContent = `${state.windDirDeg}° ${card}`;
+  };
+  document.getElementById('sl-mvol').oninput = (e) => {
+    state.musicVol = e.target.value / 100;
+    if (musicGain) musicGain.gain.value = state.musicVol;
+    document.getElementById('v-mvol').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('sl-svol').oninput = (e) => {
+    state.sfxVol = e.target.value / 100;
+    if (sfxGain) sfxGain.gain.value = state.sfxVol;
+    document.getElementById('v-svol').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('sl-aoff').oninput = (e) => {
+    state.audioOffset = parseFloat(e.target.value);
+    document.getElementById('v-aoff').textContent = `${state.audioOffset >= 0 ? '+' : ''}${state.audioOffset.toFixed(1)}s`;
+    syncByoaAudio();
+  };
+
+  // BYOA Local Audio File Loader
+  const byoaInput = document.getElementById('byoa-input');
+  document.getElementById('byoa-pick').onclick = () => byoaInput.click();
+  byoaInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    enableAudio();
+    if (state.byoaUrl) URL.revokeObjectURL(state.byoaUrl);
+    state.byoaUrl = URL.createObjectURL(file);
+    state.byoaName = file.name.replace(/\.[^.]+$/, '');
+    if (!byoaEl) {
+      byoaEl = new Audio();
+      byoaEl.crossOrigin = 'anonymous';
+      byoaSrc = audioCtx.createMediaElementSource(byoaEl);
+      byoaSrc.connect(musicGain);
+    }
+    byoaEl.src = state.byoaUrl;
+    document.getElementById('byoa-status').textContent = `BYOA: ${state.byoaName}`;
+    document.getElementById('byoa-clear').style.display = 'inline-block';
+    syncByoaAudio();
+    updateUI();
+    showToast(`Loaded ${file.name}`);
+  };
+  document.getElementById('byoa-clear').onclick = () => {
+    if (byoaEl) byoaEl.pause();
+    if (state.byoaUrl) URL.revokeObjectURL(state.byoaUrl);
+    state.byoaUrl = null;
+    state.byoaName = '';
+    document.getElementById('byoa-status').textContent = 'Active: Built-In 9-Track Holiday PA';
+    document.getElementById('byoa-clear').style.display = 'none';
+    updateUI();
+  };
+
+  document.getElementById('chk-tele').onchange = (e) => {
+    state.telemetry = e.target.checked;
+    teleLayer.classList.toggle('show', state.telemetry);
+    safetyArc.visible = state.telemetry;
+  };
+  document.getElementById('chk-touch').onchange = (e) => {
+    state.touchFlyForce = e.target.checked;
+    updateTouchFlyVis();
+  };
+
+  document.querySelectorAll('#qual-group .seg-btn').forEach((b) => {
+    b.onclick = () => {
+      state.quality = b.dataset.q;
+      document.querySelectorAll('#qual-group .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      document.getElementById('v-qual').textContent = b.textContent;
+      const dprCap = state.quality === 'balanced' ? 1.0 : (state.quality === 'high' ? 1.5 : 2.0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      onResize();
+    };
+  });
+
+  // Mobile Touch Free-Fly Thumbstick
+  const joyBase = document.getElementById('joy-base');
+  const joyKnob = document.getElementById('joy-knob');
+  let joyActive = false;
+  function moveJoy(e) {
+    const r = joyBase.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    const maxR = r.width * 0.38;
+    const d = Math.min(maxR, Math.hypot(dx, dy));
+    const a = Math.atan2(dy, dx);
+    const nx = Math.cos(a) * d, ny = Math.sin(a) * d;
+    joyKnob.style.transform = `translate(calc(-50% + ${nx}px), calc(-50% + ${ny}px))`;
+    touchJoy.x = nx / maxR;
+    touchJoy.y = ny / maxR;
+  }
+  joyBase.addEventListener('pointerdown', (e) => { joyActive = true; joyBase.setPointerCapture(e.pointerId); moveJoy(e); });
+  joyBase.addEventListener('pointermove', (e) => { if (joyActive) moveJoy(e); });
+  joyBase.addEventListener('pointerup', () => { joyActive = false; touchJoy.x = 0; touchJoy.y = 0; joyKnob.style.transform = 'translate(-50%,-50%)'; });
+  const altUp = document.getElementById('alt-up'), altDn = document.getElementById('alt-dn');
+  altUp.addEventListener('pointerdown', () => touchJoy.up = true);
+  altUp.addEventListener('pointerup', () => touchJoy.up = false);
+  altUp.addEventListener('pointerleave', () => touchJoy.up = false);
+  altDn.addEventListener('pointerdown', () => touchJoy.dn = true);
+  altDn.addEventListener('pointerup', () => touchJoy.dn = false);
+  altDn.addEventListener('pointerleave', () => touchJoy.dn = false);
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    flyKeys[e.code] = true;
+    if (e.code === 'Space') { e.preventDefault(); document.getElementById('play-btn').click(); }
+    else if (e.key >= '1' && e.key <= '8') setCamera(Number(e.key) - 1);
+    else if (e.code === 'ArrowRight') seekTo(state.simTime + 5);
+    else if (e.code === 'ArrowLeft') seekTo(state.simTime - 5);
+    else if (e.code === 'KeyH') document.body.classList.toggle('cinema-mode');
+    else if (e.code === 'KeyM') toggleAudio();
+    else if (e.code === 'KeyP') takeSnapshot();
+    else if (e.code === 'KeyV') toggleRecording();
+    else if (e.code === 'KeyC') chDrawer.classList.toggle('open');
+    else if (e.code === 'KeyT') {
+      const chk = document.getElementById('chk-tele');
+      chk.checked = !chk.checked;
+      chk.dispatchEvent(new Event('change'));
+    }
+  });
+  window.addEventListener('keyup', (e) => { flyKeys[e.code] = false; });
+
+  // Resize & WebGL context loss resilience
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+    bloomPass.resolution.set(w, h);
+  }
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    state.playing = false;
+    showToast('WebGL context paused — tap to restore');
+  });
+
+  // =========================================================================
+  // 15. MAIN ANIMATION LOOP
+  // =========================================================================
+  setCamera(state.camIdx, true);
+  seekTo(state.simTime);
+
+  let prevPerf = performance.now();
+  let fpsAccum = 0, fpsFrames = 0, fpsDisplay = 60, diagTimer = 0;
+  const eqSpans = document.querySelectorAll('#eq-bars span');
+  const tmpProj = new THREE.Vector3();
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - prevPerf) / 1000));
+    prevPerf = now;
+    fpsAccum += rawDt; fpsFrames++;
+
+    const worldT = now * 0.001;
+    oceanUniforms.uTime.value = worldT;
+    filmPass.uniforms.uTime.value = worldT;
+
+    // Advance show clock
+    if (state.playing) {
+      const simDt = rawDt * state.speed;
+      state.simTime += simDt;
+      if (state.simTime >= SHOW_DUR) {
+        state.simTime = 0;
+        clearParticles();
+        lastCueStep = -1;
+      }
+      processShowCues(state.simTime, true);
+      stepSimulation(simDt, true);
+      stepBuiltInSoundtrack(state.simTime);
+    } else {
+      // Keep gentle ambient water/boats alive while paused
+    }
+
+    // Animate distant LAX aircraft & offshore boats
+    for (let i = 0; i < laxPlanes.length; i++) {
+      const p = laxPlanes[i];
+      p.grp.position.x -= p.speed * rawDt;
+      if (p.grp.position.x < -6500) p.grp.position.x = 3200;
+      const blink = Math.sin(worldT * 5.2 + p.phase) > 0.72 ? 0.9 : 0.12;
+      p.strobe.material.opacity = blink;
+    }
+    for (let i = 0; i < boats.length; i++) {
+      const b = boats[i];
+      b.g.position.y = Math.sin(worldT * 1.4 + b.phase) * 1.2;
+      b.g.rotation.z = Math.cos(worldT * 1.1 + b.phase) * 0.04;
+    }
+
+    // Camera transition / auto fly-through / Free Fly
+    if (camTrans) {
+      camTrans.t += rawDt / camTrans.dur;
+      const k = Math.min(1, camTrans.t);
+      const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      camera.position.lerpVectors(camTrans.p0, camTrans.p1, ease);
+      controls.target.lerpVectors(camTrans.t0, camTrans.t1, ease);
+      if (k >= 1) camTrans = null;
+    } else if ((state.camIdx === 0 || state.camIdx === 3) && !state.userOrbited) {
+      const pose = getCameraPose(state.camIdx, state.simTime);
+      camera.position.lerp(pose.pos, Math.min(1, rawDt * 2.2));
+      controls.target.lerp(pose.tgt, Math.min(1, rawDt * 2.2));
+    } else if (state.camIdx === 7) {
+      const spd = (flyKeys['ShiftLeft'] || flyKeys['ShiftRight'] ? 420 : 185) * rawDt;
+      const fwd = new THREE.Vector3();
+      camera.getWorldDirection(fwd);
+      const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+      const move = new THREE.Vector3();
+      if (flyKeys['KeyW'] || touchJoy.y < -0.1) move.addScaledVector(fwd, spd * (flyKeys['KeyW'] ? 1 : -touchJoy.y));
+      if (flyKeys['KeyS'] || touchJoy.y > 0.1)  move.addScaledVector(fwd, -spd * (flyKeys['KeyS'] ? 1 : touchJoy.y));
+      if (flyKeys['KeyD'] || touchJoy.x > 0.1)  move.addScaledVector(right, spd * (flyKeys['KeyD'] ? 1 : touchJoy.x));
+      if (flyKeys['KeyA'] || touchJoy.x < -0.1) move.addScaledVector(right, -spd * (flyKeys['KeyA'] ? 1 : -touchJoy.x));
+      if (flyKeys['KeyE'] || touchJoy.up) move.y += spd;
+      if (flyKeys['KeyQ'] || touchJoy.dn) move.y -= spd;
+      camera.position.add(move);
+      controls.target.add(move);
+    }
+
+    // Strict camera floor clamp >= 5.5 ft
+    if (camera.position.y < 5.5) camera.position.y = 5.5;
+    controls.update();
+    updateAudioListener();
+
+    // Update 3D Telemetry Pins if enabled
+    if (state.telemetry) {
+      const w = window.innerWidth, h = window.innerHeight;
+      for (let i = 0; i < TELEMETRY_PINS.length; i++) {
+        tmpProj.copy(TELEMETRY_PINS[i].pos).project(camera);
+        const vis = tmpProj.z < 1.0 && tmpProj.x > -1.05 && tmpProj.x < 1.05 && tmpProj.y > -1.05 && tmpProj.y < 1.05;
+        teleEls[i].style.display = vis ? 'block' : 'none';
+        if (vis) {
+          teleEls[i].style.left = `${(tmpProj.x * 0.5 + 0.5) * w}px`;
+          teleEls[i].style.top  = `${(-tmpProj.y * 0.5 + 0.5) * h}px`;
+        }
+      }
+    }
+
+    // Update 4-bar AnalyserNode EQ
+    if (analyser && state.audioEnabled && state.playing) {
+      analyser.getByteFrequencyData(eqData);
+      for (let i = 0; i < 4; i++) {
+        const v = eqData[i * 3 + 1] || 0;
+        eqSpans[i].style.height = `${3 + (v / 255) * 10}px`;
+      }
+    } else {
+      for (let i = 0; i < 4; i++) eqSpans[i].style.height = '3px';
+    }
+
+    // Render frame
+    composer.render();
+
+    // Periodic UI & Diagnostics update (~4 Hz)
+    diagTimer += rawDt;
+    if (diagTimer >= 0.25) {
+      diagTimer = 0;
+      if (fpsAccum >= 0.5) {
+        fpsDisplay = Math.round(fpsFrames / fpsAccum);
+        fpsAccum = 0; fpsFrames = 0;
+      }
+      updateUI();
+      document.getElementById('d-fps').textContent = `${fpsDisplay} / ${renderer.getPixelRatio().toFixed(1)}x`;
+      document.getElementById('d-hdr').textContent = state.hdrMode;
+      document.getElementById('d-parts').textContent = `${activeStarCount} / ${activeRibbonCount}`;
+      document.getElementById('d-smoke').textContent = `${activeSmokeCount} / ${activeCometCount}`;
+      document.getElementById('d-esri').textContent = state.esriLoaded > 0 ? `${state.esriLoaded}/${state.esriTotal} OK` : 'Fallback';
+      document.getElementById('d-iris').textContent = state.irisExposure.toFixed(2);
+    }
+  }
+  requestAnimationFrame(animate);
+
+} catch (err) {
+  document.getElementById('err-overlay').classList.add('show');
+  document.getElementById('err-msg').textContent = String(err && err.stack ? err.message : err);
+}
+</script>
+</body>
+</html>

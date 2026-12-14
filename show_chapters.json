@@ -1,0 +1,255 @@
+{
+  "project": "38th Annual Skechers Manhattan Beach Holiday Fireworks (2026) \u2014 3D Digital Twin",
+  "version": "1.0.0",
+  "event_date": "2026-12-13",
+  "producer": "Fireworks America",
+  "youtube_reference": "https://youtu.be/OyOo3E-z1fY",
+  "duration_seconds": 1005,
+  "site": {
+    "name": "Manhattan Beach Pier & Roundhouse Aquarium",
+    "latitude": 33.88472,
+    "longitude": -118.41092,
+    "pier_tip_latitude": 33.88374,
+    "pier_tip_longitude": -118.41361,
+    "pier_length_ft": 928,
+    "pier_bearing_deg": 246.2,
+    "safety_perimeter_ft": 1000,
+    "moon_phase_2026_12_13": "17% Waxing Crescent (Az 238 deg, El 18 deg)"
+  },
+  "chapters": [
+    {
+      "id": 1,
+      "start": 0,
+      "end": 12,
+      "label": "Pier & Roundhouse Tree",
+      "color": "#2dd4bf",
+      "rack": null
+    },
+    {
+      "id": 2,
+      "start": 12,
+      "end": 91,
+      "label": "Show Opener",
+      "color": "#38bdf8",
+      "rack": null
+    },
+    {
+      "id": 3,
+      "start": 91,
+      "end": 145,
+      "label": "Pier Cake Sequence 1",
+      "color": "#818cf8",
+      "rack": null
+    },
+    {
+      "id": 4,
+      "start": 145,
+      "end": 208,
+      "label": "Ring Shells & Crossettes",
+      "color": "#c084fc",
+      "rack": null
+    },
+    {
+      "id": 5,
+      "start": 208,
+      "end": 263,
+      "label": "V-Fan Pier Cake & Aerials",
+      "color": "#e879f9",
+      "rack": null
+    },
+    {
+      "id": 6,
+      "start": 263,
+      "end": 325,
+      "label": "Rapid Pier Cake Run",
+      "color": "#f472b6",
+      "rack": null
+    },
+    {
+      "id": 7,
+      "start": 325,
+      "end": 401,
+      "label": "Spinning Deck Cake & Aerials",
+      "color": "#fb7185",
+      "rack": null
+    },
+    {
+      "id": 8,
+      "start": 401,
+      "end": 498,
+      "label": "Golden Brocades & Fan Sweep",
+      "color": "#fbbf24",
+      "rack": null
+    },
+    {
+      "id": 9,
+      "start": 498,
+      "end": 543,
+      "label": "Mid-Show Aerials (Rack 46)",
+      "color": "#f59e0b",
+      "rack": "RACK 46"
+    },
+    {
+      "id": 10,
+      "start": 543,
+      "end": 677,
+      "label": "Whistling V-Fan Pier Cake",
+      "color": "#34d399",
+      "rack": null
+    },
+    {
+      "id": 11,
+      "start": 677,
+      "end": 690,
+      "label": "Large Paired Aerial Shells",
+      "color": "#22d3ee",
+      "rack": null
+    },
+    {
+      "id": 12,
+      "start": 690,
+      "end": 728,
+      "label": "Magenta Crackling Pier Cake",
+      "color": "#ec4899",
+      "rack": null
+    },
+    {
+      "id": 13,
+      "start": 728,
+      "end": 763,
+      "label": "Triple Ring Patterns",
+      "color": "#a855f7",
+      "rack": null
+    },
+    {
+      "id": 14,
+      "start": 763,
+      "end": 796,
+      "label": "Roaring Crackling & Whistling",
+      "color": "#f97316",
+      "rack": null
+    },
+    {
+      "id": 15,
+      "start": 796,
+      "end": 908,
+      "label": "Red Mines & Whistles (Rack 48)",
+      "color": "#ef4444",
+      "rack": "RACK 48"
+    },
+    {
+      "id": 16,
+      "start": 908,
+      "end": 951,
+      "label": "Pre-Finale Multi-Color Fan",
+      "color": "#eab308",
+      "rack": null
+    },
+    {
+      "id": 17,
+      "start": 951,
+      "end": 985,
+      "label": "Grand Finale",
+      "color": "#f43f5e",
+      "rack": null
+    },
+    {
+      "id": 18,
+      "start": 985,
+      "end": 1005,
+      "label": "Final Crescendo & Crowd Cheer",
+      "color": "#fde047",
+      "rack": null
+    }
+  ],
+  "soundtrack": [
+    {
+      "start": 0,
+      "end": 12,
+      "title": "Pier 10-Sec Countdown Fanfare",
+      "bpm": 120
+    },
+    {
+      "start": 12,
+      "end": 145,
+      "title": "Deck the Halls (Big Band Swing)",
+      "bpm": 138
+    },
+    {
+      "start": 145,
+      "end": 263,
+      "title": "Jingle Bells (Pier Rock 'n' Roll)",
+      "bpm": 148
+    },
+    {
+      "start": 263,
+      "end": 401,
+      "title": "Sugar Plum Fairy (Sparkle Celesta)",
+      "bpm": 116
+    },
+    {
+      "start": 401,
+      "end": 498,
+      "title": "Silent Night / O Holy Night (Ballad)",
+      "bpm": 76
+    },
+    {
+      "start": 498,
+      "end": 677,
+      "title": "We Wish You a Merry Christmas (Pop-Rock)",
+      "bpm": 136
+    },
+    {
+      "start": 677,
+      "end": 796,
+      "title": "Joy to the World (Brass March)",
+      "bpm": 126
+    },
+    {
+      "start": 796,
+      "end": 908,
+      "title": "Carol of the Bells (Symphonic Rock)",
+      "bpm": 162
+    },
+    {
+      "start": 908,
+      "end": 1005,
+      "title": "Hark! & Auld Lang Syne (Grand Finale)",
+      "bpm": 144
+    }
+  ],
+  "cameras": [
+    {
+      "index": 0,
+      "name": "Cine Fly-Through"
+    },
+    {
+      "index": 1,
+      "name": "North Beach Hero"
+    },
+    {
+      "index": 2,
+      "name": "Pier Deck Low"
+    },
+    {
+      "index": 3,
+      "name": "Roundhouse Orbit"
+    },
+    {
+      "index": 4,
+      "name": "Low Surf & Pilings"
+    },
+    {
+      "index": 5,
+      "name": "Sky Canopy"
+    },
+    {
+      "index": 6,
+      "name": "Satellite Aerial"
+    },
+    {
+      "index": 7,
+      "name": "Free Fly"
+    }
+  ]
+}
